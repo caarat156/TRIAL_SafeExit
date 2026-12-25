@@ -1,0 +1,5 @@
+# Dependensi KHUSUS utilitas offline konversi denah (tools/convert_floorplan.py)
+# Tidak diimpor oleh inti simulasi maupun algoritma AI.
+
+pymupdf>=1.24
+Pillow>=10.0

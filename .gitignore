@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SafeExit — berkas hasil eksperimen, cache rasterisasi, dan file OS
+results/*.csv
+results/*.json
+data/backgrounds/*.png
+.DS_Store

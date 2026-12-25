@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "description": "10 titik api evaluasi tetap (sama untuk semua seed). Koordinat sel diisi setelah digitalisasi 4 lantai MVP selesai pada Fase 1 agar tidak mengarang koordinat sebelum grid tersedia.",
+  "target_count": 10,
+  "planned_categories": [
+    "koridor dekat tangga",
+    "dalam ruangan",
+    "dekat pintu keluar utama",
+    "sudut jauh"
+  ],
+  "points": []
+}
