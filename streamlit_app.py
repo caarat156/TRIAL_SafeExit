@@ -16,11 +16,12 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from safeexit.algorithms.cost import build_neighbors  # noqa: E402
 from safeexit.analysis.comparison import ComparisonRow, compare_strategies  # noqa: E402
 from safeexit.evacuation_plan import EvacuationPlanRow, RunRecorder, room_label  # noqa: E402
-from safeexit.map_io import MAPS_DIR, load_floor  # noqa: E402
+from safeexit.map_io import load_building_floors  # noqa: E402
 from safeexit.models import Building, FloorGrid, RunMetrics, SimConfig  # noqa: E402
 from safeexit.simulation import STRATEGIES, run_simulation, spawn_occupants  # noqa: E402
 
 DEFAULTS = SimConfig()
+BUILDING_NAMES = {"main_building": "Main Building", "uc_tower": "UC Tower"}
 STRATEGY_NAMES = {
     "B1": "B1, pintu terdekat tetap",
     "B2": "B2, A* diulang tiap detik",
@@ -43,44 +44,43 @@ map_player = st.components.v2.component(
 
 
 @st.cache_resource
-def load_ready_floors() -> tuple[dict[str, FloorGrid], list[str]]:
-    """Memisahkan lantai yang sudah punya EXIT dari draf yang belum bisa disimulasikan."""
-    ready: dict[str, FloorGrid] = {}
-    drafts: list[str] = []
-    # Urutan terbalik agar Main Building (gl) muncul sebelum UC Tower (gb).
-    for path in sorted(MAPS_DIR.glob("*.json"), reverse=True):
-        floor = load_floor(path)
-        if any("EXIT" in row for row in floor.cells):
-            ready[floor.floor_id] = floor
-        else:
-            drafts.append(floor.label)
-    return ready, drafts
+def load_building(building_id: str) -> Building:
+    """Semua lantai satu gedung beserta tangganya."""
+    return load_building_floors(building_id)
+
+
+def floor_name(floor: FloorGrid) -> str:
+    """Nama lantai tanpa nama gedung, misalnya "Lantai 4"."""
+    return floor.label.split(" - ", 1)[-1]
 
 
 @st.cache_data
-def map_data(floor_id: str) -> dict[str, Any]:
-    """Data denah yang tidak berubah selama run: sel, nama ruangan, dan label nomor ruang."""
-    floor = load_ready_floors()[0][floor_id]
-    building = Building(floor_id, {floor_id: floor})
+def map_data(building_id: str) -> list[dict[str, Any]]:
+    """Denah tiap lantai yang tidak berubah selama run."""
+    building = load_building(building_id)
+    return [floor_data(building, floor) for floor in building.floors.values()]
+
+
+def floor_data(building: Building, floor: FloorGrid) -> dict[str, Any]:
+    """Sel, nama ruangan, dan label nomor ruang satu lantai."""
+    rooms: dict[str, str] = {}
     room_cells: dict[str, list[tuple[int, int]]] = {}
     for r in range(floor.rows):
         for c in range(floor.cols):
             room = floor.room_id[r][c]
-            if room is not None and floor.cells[r][c] == "OPEN":
+            if room is None:
+                continue
+            rooms[room] = room_label(building, (floor.floor_id, r, c))
+            if floor.cells[r][c] == "OPEN":
                 room_cells.setdefault(room, []).append((r, c))
     labels = [
         [room, sum(r for r, _ in cells) / len(cells), sum(c for _, c in cells) / len(cells)]
         for room, cells in room_cells.items()
         if room[0].isdigit()
     ]
-    rooms = {
-        floor.room_id[r][c]: room_label(building, (floor_id, r, c))
-        for r in range(floor.rows)
-        for c in range(floor.cols)
-        if floor.room_id[r][c] is not None
-    }
     return {
-        "floor_id": floor_id,
+        "floor_id": floor.floor_id,
+        "name": floor_name(floor),
         "cells": floor.cells,
         "room_id": floor.room_id,
         "rooms": rooms,
@@ -88,51 +88,65 @@ def map_data(floor_id: str) -> dict[str, Any]:
     }
 
 
-def reset_fire_point() -> None:
-    """Mengembalikan titik api ke posisi awal lantai, juga saat lantai diganti."""
-    floor = load_ready_floors()[0][st.session_state.floor_id]
-    first_open = next(
-        (r, row.index("OPEN")) for r, row in enumerate(floor.cells) if "OPEN" in row
+def reset_fire_floor() -> None:
+    """Saat gedung diganti, titik api pindah ke lantai dasar gedung itu."""
+    building = load_building(st.session_state.building_id)
+    st.session_state.fire_floor = next(
+        floor.floor_id for floor in building.floors.values() if floor.is_ground_floor
     )
+    reset_fire_cell()
+
+
+def reset_fire_cell() -> None:
+    """Posisi awal titik api di lantai yang dipilih."""
+    floor = load_building(st.session_state.building_id).floors[st.session_state.fire_floor]
+    first_open = next((r, row.index("OPEN")) for r, row in enumerate(floor.cells) if "OPEN" in row)
     row, col = DEFAULT_FIRE.get(floor.floor_id, first_open)
     st.session_state.fire_row, st.session_state.fire_col = row, col
 
 
 def pick_fire_from_map() -> None:
-    """Klik di denah mengisi baris dan kolom titik api di panel."""
+    """Klik di denah mengisi lantai, baris, dan kolom titik api di panel."""
     cell = st.session_state.player.fire
     if cell:
+        st.session_state.fire_floor = cell["floor_id"]
         st.session_state.fire_row = cell["row"]
         st.session_state.fire_col = cell["col"]
 
 
 def show_parameters() -> dict[str, Any]:
     """Panel parameter; mengembalikan pilihan pengguna."""
-    ready, drafts = load_ready_floors()
     with st.sidebar:
         st.header("Parameter")
-        floor_id = st.selectbox(
-            "Lantai",
-            list(ready),
-            format_func=lambda key: ready[key].label,
-            key="floor_id",
-            on_change=reset_fire_point,
+        building_id = st.selectbox(
+            "Gedung",
+            list(BUILDING_NAMES),
+            format_func=BUILDING_NAMES.get,
+            key="building_id",
+            on_change=reset_fire_floor,
         )
-        if drafts:
-            st.caption(f"Belum bisa dipilih karena denahnya belum punya pintu keluar: {', '.join(drafts)}.")
+        building = load_building(building_id)
+        st.caption(f"Lantai yang disimulasikan: {', '.join(map(floor_name, building.floors.values()))}.")
         strategy = st.selectbox(
             "Strategi",
             list(STRATEGIES),
             index=list(STRATEGIES).index("P1"),
             format_func=lambda key: STRATEGY_NAMES.get(key, key),
         )
-        floor = ready[floor_id]
-        open_cells = sum(row.count("OPEN") for row in floor.cells)
+        open_cells = sum(row.count("OPEN") for floor in building.floors.values() for row in floor.cells)
         occupants = st.number_input("Jumlah penghuni", 1, open_cells - 1, DEFAULTS.occupants, step=50)
 
         if "fire_row" not in st.session_state:
-            reset_fire_point()
+            reset_fire_floor()
         st.markdown("**Titik api**  \nKlik denah, atau isi posisinya.")
+        fire_floor = st.selectbox(
+            "Lantai",
+            list(building.floors),
+            format_func=lambda key: floor_name(building.floors[key]),
+            key="fire_floor",
+            on_change=reset_fire_cell,
+        )
+        floor = building.floors[fire_floor]
         left, right = st.columns(2)
         fire_row = left.number_input("Baris", 0, floor.rows - 1, key="fire_row")
         fire_col = right.number_input("Kolom", 0, floor.cols - 1, key="fire_col")
@@ -142,17 +156,16 @@ def show_parameters() -> dict[str, Any]:
         beta = st.number_input("Beta, bobot kepadatan", 0.0, 100.0, DEFAULTS.beta, 0.5)
         seed = st.number_input("Seed", 0, None, 1, help="Seed yang sama memberi hasil yang sama.")
     return {
-        "floor_id": floor_id,
+        "building_id": building_id,
         "strategy": strategy,
-        "fire": (floor_id, fire_row, fire_col),
+        "fire": (fire_floor, fire_row, fire_col),
         "config": SimConfig(occupants=occupants, seed=seed, p_fire=p_fire, alpha=alpha, beta=beta),
     }
 
 
 def run(params: dict[str, Any]) -> dict[str, Any]:
     """Menjalankan satu simulasi sampai selesai dan menyimpan rekamannya."""
-    floor_id, config = params["floor_id"], params["config"]
-    building = Building(floor_id, {floor_id: load_ready_floors()[0][floor_id]})
+    building, config = load_building(params["building_id"]), params["config"]
     starts = spawn_occupants(building, build_neighbors(building), params["fire"], config)
     recorder = RunRecorder(building, starts)
     metrics = run_simulation(
@@ -194,17 +207,18 @@ def show_plan(rows: list[EvacuationPlanRow]) -> None:
     st.subheader("Rencana evakuasi per ruangan")
     table = [
         {
+            "Lantai": row.floor.split(" - ", 1)[-1],
             "Ruangan": row.room,
             "Penghuni": row.occupants,
-            "Pintu keluar awal": row.first_exit or "Tidak ada jalur",
+            "Pintu keluar awal": row.first_exit or "Belum ada rute",
             "Perkiraan (dtk)": row.estimated_time,
             "Pintu terpakai": ", ".join(name for name, _ in row.used_exits.most_common()) or "-",
             "Kosong pada (dtk)": row.finished_at,
         }
-        for row in sorted(rows, key=lambda row: row.room)
+        for row in sorted(rows, key=lambda row: (row.floor, row.room))
     ]
     st.dataframe(table, hide_index=True, width="stretch")
-    st.caption("Perkiraan dihitung dari rute penghuni terjauh pada detik pertama, tanpa antrean.")
+    st.caption("Perkiraan dihitung dari rute penghuni terjauh pada detik pertama, termasuk waktu di tangga, tanpa antrean.")
 
 
 def show_exit_usage(building: Building, metrics: RunMetrics) -> None:
@@ -242,19 +256,18 @@ def show_comparison(params: dict[str, Any]) -> None:
     """Menjalankan semua strategi pada skenario di panel lalu menampilkan grafik dan tabel."""
     st.write(
         "Semua strategi dijalankan dengan api, penghuni, dan seed yang sama dari panel kiri. "
-        "Pilihan strategi di panel tidak dipakai di sini."
+        "Pilihan strategi di panel tidak dipakai di sini. Dengan 100 orang, satu run butuh sekitar setengah menit."
     )
     left, right = st.columns([1, 3], vertical_alignment="bottom")
     runs = left.number_input(
-        "Jumlah run", 1, 30, 3, help="Tiap run memakai seed berikutnya, lalu hasilnya dirata-rata."
+        "Jumlah run", 1, 30, 1, help="Tiap run memakai seed berikutnya, lalu hasilnya dirata-rata."
     )
     clicked = right.button("Bandingkan strategi", type="primary")
     if params["config"].occupants > 100:
         st.warning("Di atas 100 orang, perbandingan bisa makan waktu beberapa menit. B2 paling lama.")
 
     if clicked:
-        floor_id = params["floor_id"]
-        building = Building(floor_id, {floor_id: load_ready_floors()[0][floor_id]})
+        building = load_building(params["building_id"])
         progress = st.progress(0.0, "Menyiapkan perbandingan")
         try:
             rows = compare_strategies(
@@ -335,7 +348,7 @@ def main() -> None:
             st.error(f"Simulasi tidak bisa dijalankan. {error}")
 
     result = st.session_state.get("result")
-    if result and result["params"]["floor_id"] != params["floor_id"]:
+    if result and result["params"]["building_id"] != params["building_id"]:
         result = None
     if result is None:
         message.caption("Atur parameter, klik denah untuk menaruh titik api, lalu jalankan.")
@@ -349,8 +362,9 @@ def main() -> None:
         map_player(
             key="player",
             data={
-                **map_data(params["floor_id"]),
-                "fire_point": params["fire"][1:],
+                "building_id": params["building_id"],
+                "floors": map_data(params["building_id"]),
+                "fire_point": params["fire"],
                 "run_id": result["run_id"] if result else 0,
                 "occupants": result["metrics"].occupants if result else 0,
                 "frames": result["frames"] if result else [],

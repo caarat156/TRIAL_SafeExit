@@ -2,7 +2,7 @@
 
 Simulator evakuasi kebakaran dinamis berbasis AI untuk gedung kampus Universitas Ciputra (Main Building hingga UC Tower).
 
-**Status saat ini:** strategi B1, B2, B3, P1, dan P2 berjalan di Main Building Lantai 1 lewat halaman web Streamlit dan CLI, termasuk grafik perbandingannya. Belum ada simulasi multi-lantai dan editor denah.
+**Status saat ini:** strategi B1, B2, B3, P1, dan P2 berjalan di Main Building (Lantai 4 ke 1) dan UC Tower (Lantai 14 ke 1), termasuk turun lewat tangga, lewat halaman web Streamlit dan CLI. Halaman web juga membandingkan kelima strategi. Belum ada editor denah.
 
 ## Prasyarat
 - Python 3.11+ (direkomendasikan menggunakan virtual environment `.venv`)
@@ -29,7 +29,7 @@ pytest
 streamlit run streamlit_app.py
 ```
 
-Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser. Tab **Perbandingan strategi** menjalankan kelima strategi pada skenario yang sama; dengan 100 orang butuh sekitar 13 detik per run, dan B2 jauh lebih lambat di atas itu.
+Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser. Tab **Perbandingan strategi** menjalankan kelima strategi pada skenario yang sama; dengan 100 orang butuh sekitar setengah menit per run, dan B2 jauh lebih lambat di atas itu. Semua lantai gedung yang dipilih disimulasikan sekaligus; tombol di atas denah mengganti lantai yang ditampilkan.
 
 Halaman ini memakai Streamlit, bukan FastAPI + WebSocket seperti yang tertulis di `docs/BRIEF.md` dan `implementation_plan.md`. Kerangka FastAPI dari Fase 0 (`python run.py`) masih ada, tetapi hanya menampilkan halaman sementara.
 
@@ -47,18 +47,25 @@ Windows (PowerShell):
 $env:PYTHONPATH = "src"; python -m safeexit.cli --fire 15 3 --occupants 100 --seed 1
 ```
 
-`--fire` adalah baris dan kolom sel titik api pada grid (mulai dari 0). Contoh di atas menyalakan api di ujung barat koridor. Parameter lain: `--p-fire`, `--alpha`, `--beta`, `--floor`. Seed yang sama selalu memberi hasil yang sama, kecuali waktu CPU.
+`--fire` adalah baris dan kolom sel titik api pada grid (mulai dari 0). Contoh di atas menyalakan api di ujung barat koridor. Parameter lain: `--strategy`, `--p-fire`, `--alpha`, `--beta`, `--floor`. Seed yang sama selalu memberi hasil yang sama, kecuali waktu CPU.
 
-## Denah Main Building Lantai 1
-
-`data/maps/gl_lt01.json` didigitalkan manual lewat tabel ruang, pintu, tangga, dan EXIT di `tools/digitize_gl_lt01.py`. Untuk memperbaiki denah, ubah tabelnya lalu jalankan:
+Untuk menyimulasikan satu gedung penuh beserta tangganya, tambahkan `--building main_building` atau `--building uc_tower`. `--floor` lalu berarti lantai tempat api mulai:
 
 ```bash
-python tools/digitize_gl_lt01.py
-python tools/render_overlay.py --floors gl_lt01   # butuh requirements-tools.txt dan data/backgrounds/gl_lt01.png
+PYTHONPATH=src python -m safeexit.cli --building main_building --floor gl_lt04 --fire 6 30 --strategy P2
+PYTHONPATH=src python -m safeexit.cli --building uc_tower --floor gb_lt14 --fire 20 20 --strategy P2
 ```
 
-`tools/convert_floorplan.py --floors gl_lt01` menimpa file yang sama dengan draft kosong, jadi jalankan ulang `digitize_gl_lt01.py` sesudahnya.
+## Denah Lantai
+
+Keempat lantai (`gl_lt01`, `gl_lt04`, `gb_lt01`, `gb_lt14`) didigitalkan manual. Tabel ruang, pintu, tangga, dan EXIT tiap lantai ada di `tools/floor_plans/`. Tangga bernama sama di dua lantai satu gedung otomatis terhubung lewat `stairs_links`. Untuk memperbaiki denah, ubah tabelnya lalu jalankan:
+
+```bash
+python tools/digitize_floors.py
+python tools/render_overlay.py   # butuh requirements-tools.txt dan data/backgrounds/*.png
+```
+
+`tools/convert_floorplan.py` membuat `data/backgrounds/*.png`, tetapi menimpa JSON dengan draft kosong, jadi jalankan ulang `digitize_floors.py` sesudahnya.
 
 ## Struktur Utama
 - `docs/BRIEF.md`, `docs/PROPOSAL.md` — spesifikasi proyek

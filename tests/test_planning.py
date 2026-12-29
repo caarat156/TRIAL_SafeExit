@@ -9,7 +9,7 @@ from grid_helper import make_building
 from safeexit.algorithms.astar import astar_search
 from safeexit.algorithms.cost import RiskCost, add_super_goal, build_neighbors, octile_distance
 from safeexit.algorithms.dijkstra import dijkstra_cost
-from safeexit.algorithms.dstar_lite import DStarLitePlanner
+from safeexit.algorithms.dstar_lite import DStarLitePlanner, follow_route
 from safeexit.models import SUPER_GOAL, SimConfig
 
 
@@ -108,3 +108,9 @@ def test_dstar_lite_ignores_changes_that_cannot_affect_the_route() -> None:
 
 def test_octile_distance() -> None:
     assert octile_distance(("f1", 0, 0), ("f1", 2, 5)) == pytest.approx(3 + 2 * math.sqrt(2))
+
+
+def test_follow_route_stops_on_outdated_steps_that_loop() -> None:
+    a, b, c = ("f1", 0, 0), ("f1", 0, 1), ("f1", 0, 2)
+    assert follow_route({a: b, b: SUPER_GOAL}, a, SUPER_GOAL) == [a, b]
+    assert follow_route({a: b, b: c, c: b}, a, SUPER_GOAL) == []

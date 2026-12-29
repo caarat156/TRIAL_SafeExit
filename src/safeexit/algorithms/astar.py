@@ -16,7 +16,8 @@ def astar_search(
     """Mengembalikan (jalur, biaya) ke tujuan termurah, atau ([], tak hingga) jika buntu."""
 
     def heuristic(cell: Coord) -> float:
-        # Admissible: penalti api, asap, dan kepadatan tidak pernah negatif.
+        # Admissible: penalti api, asap, dan kepadatan tidak pernah negatif, dan biaya tangga
+        # tidak pernah lebih kecil dari jarak oktil kedua ujungnya (diperiksa di stair_steps).
         return min(octile_distance(cell, goal) for goal in goals)
 
     g = {start: 0.0}

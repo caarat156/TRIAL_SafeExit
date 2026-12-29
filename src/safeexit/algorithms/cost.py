@@ -8,19 +8,54 @@ from safeexit.models import SUPER_GOAL, Building, Coord, SimConfig
 from safeexit.validator import walkable_neighbors
 
 Graph = dict[Coord, list[Coord]]
+# (sel tangga asal, sel tangga tujuan di lantai lain) -> lama turun atau naik dalam tick.
+StairSteps = dict[tuple[Coord, Coord], int]
 
 
 def build_neighbors(building: Building) -> Graph:
-    """Mendaftar tetangga 8 arah (tanpa corner-cutting) untuk setiap sel yang bisa dilalui."""
+    """Mendaftar tetangga 8 arah di lantai yang sama untuk setiap sel yang bisa dilalui.
+
+    Tangga sengaja tidak masuk: api, asap, pandangan, dan kepadatan tidak menembus lantai.
+    """
     graph: Graph = {}
     for floor_id, floor in building.floors.items():
         for r in range(floor.rows):
             for c in range(floor.cols):
                 if floor.cells[r][c] not in ("WALL", "VOID"):
                     coord = (floor_id, r, c)
-                    # shortcut: tangga antarlantai belum dihitung, isi saat multi-lantai (Fase 4)
                     graph[coord] = walkable_neighbors(building, coord, {})
     return graph
+
+
+def stair_steps(building: Building) -> StairSteps:
+    """Membaca semua tangga yang kedua lantainya ada di gedung ini, untuk arah turun dan naik."""
+    steps: StairSteps = {}
+    for floor_id, floor in building.floors.items():
+        for link in floor.stairs_links:
+            if link.to_floor not in building.floors:
+                continue
+            here = (floor_id, link.from_row, link.from_col)
+            there = (link.to_floor, link.to_row, link.to_col)
+            # D* Lite mencari mundur, jadi setiap sisi graf harus bisa dilewati dua arah.
+            if link.direction != "both":
+                raise ValueError(f"Tangga {here} harus dua arah (A8).")
+            # Heuristik oktil mengabaikan lantai. Ia hanya tetap admissible jika biaya
+            # tangga tidak lebih kecil dari jarak oktil antara kedua ujungnya.
+            if link.cost_ticks < octile_distance(here, there):
+                raise ValueError(
+                    f"Tangga {here} ke {there}: {link.cost_ticks} langkah lebih pendek dari "
+                    "jarak posisinya di denah, sehingga heuristik A* tidak berlaku."
+                )
+            steps[here, there] = steps[there, here] = link.cost_ticks
+    return steps
+
+
+def add_stairs(graph: Graph, stairs: StairSteps) -> Graph:
+    """Menyalin graf per lantai lalu menyambungnya dengan tangga, untuk pencarian rute."""
+    result = {cell: list(neighbors) for cell, neighbors in graph.items()}
+    for here, there in stairs:
+        result[here].append(there)
+    return result
 
 
 def add_super_goal(graph: Graph, exits: list[Coord]) -> Graph:
@@ -48,7 +83,10 @@ def cells_within(graph: Graph, start: Coord, radius: int) -> set[Coord]:
 
 
 def octile_distance(u: Coord, v: Coord) -> float:
-    """Jarak pada grid kosong: lurus berbiaya 1, diagonal akar 2. Ke SUPER_GOAL dianggap 0."""
+    """Jarak pada grid kosong: lurus berbiaya 1, diagonal akar 2. Ke SUPER_GOAL dianggap 0.
+
+    Nomor lantai diabaikan; syarat agar tetap admissible dijaga oleh stair_steps.
+    """
     if u == SUPER_GOAL or v == SUPER_GOAL:
         return 0.0
     row_gap = abs(u[1] - v[1])
@@ -60,13 +98,20 @@ def octile_distance(u: Coord, v: Coord) -> float:
 class RiskCost:
     """Fungsi biaya langkah yang isinya diperbarui setiap tick."""
 
-    def __init__(self, config: SimConfig) -> None:
+    def __init__(self, config: SimConfig, stairs: StairSteps | None = None) -> None:
         self.config = config
+        self.stairs = stairs or {}
         self.penalty: dict[Coord, float] = {}
 
     def __call__(self, u: Coord, v: Coord) -> float:
         """Biaya melangkah dari u ke tetangga v; tak hingga jika v terbakar."""
-        return octile_distance(u, v) + self.penalty.get(v, 0.0)
+        return self.distance(u, v) + self.penalty.get(v, 0.0)
+
+    def distance(self, u: Coord, v: Coord) -> float:
+        """d(u, v): jarak di lantai yang sama, atau 2 langkah per lantai lewat tangga."""
+        if (u, v) in self.stairs:
+            return self.stairs[u, v]
+        return octile_distance(u, v)
 
     def update(self, fire: set[Coord], smoke: set[Coord], density: dict[Coord, float]) -> set[Coord]:
         """Mengganti kondisi bangunan dan mengembalikan sel yang biayanya berubah."""

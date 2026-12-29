@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from grid_helper import make_building
+from grid_helper import make_building, make_two_floor_building
 from safeexit.algorithms.cost import build_neighbors
 from safeexit.evacuation_plan import RunRecorder
 from safeexit.map_io import floor_json_path, load_floor
@@ -43,10 +43,10 @@ def test_plan_row_records_exit_estimate_and_finish() -> None:
     recorder = RunRecorder(building, [("f1", 0, 3)])
     config = SimConfig(occupants=1, p_fire=0)
     run_simulation(building, "P1", config, ("f1", 0, 6), [("f1", 0, 3)], recorder.record)
-    row = recorder.rows["Ruang tes"]
+    row = recorder.rows["f1", "Ruang tes"]
     assert row.first_exit == "Ruang tes"
     assert row.estimated_time == row.finished_at == 3
-    assert recorder.frames[0]["routes"] == [[0, 2, 0, 1, 1], [0, 1, 0, 0, 1]]
+    assert recorder.frames[0]["floors"]["f1"]["routes"] == [[0, 2, 0, 1, 1], [0, 1, 0, 0, 1]]
 
 
 def test_person_without_route_is_reported() -> None:
@@ -55,7 +55,7 @@ def test_person_without_route_is_reported() -> None:
     recorder = RunRecorder(building, [("f1", 0, 3)])
     config = SimConfig(occupants=1, p_fire=0, max_ticks=3)
     run_simulation(building, "P1", config, ("f1", 0, 1), [("f1", 0, 3)], recorder.record)
-    row = recorder.rows["Ruang tes"]
+    row = recorder.rows["f1", "Ruang tes"]
     assert (row.first_exit, row.estimated_time, row.finished_at) == (None, None, None)
 
 
@@ -99,3 +99,20 @@ def test_comparison_tab_shows_all_strategies() -> None:
     click(app, "Bandingkan strategi")
     assert not app.exception
     assert list(app.dataframe[0].value["Strategi"]) == ["B1", "B2", "B3", "P1", "P2"]
+
+
+def test_two_floors_count_stair_time() -> None:
+    """Perkiraan memuat waktu tangga, dan orang di dalam tangga tetap terhitung di dalam gedung."""
+    building = make_two_floor_building(["..S"], ["S.E", "###", "..."], [(0, 2, 0, 0)])
+    start = ("f2", 0, 0)
+    recorder = RunRecorder(building, [start])
+    config = SimConfig(occupants=1, p_fire=0, smoke_radius=0)
+    run_simulation(building, "P1", config, ("f1", 2, 2), [start], recorder.record)
+    row = recorder.rows["f2", "Ruang tes"]
+    assert row.estimated_time == row.finished_at == 10
+    # Langkah di dalam tangga tidak digambar; sisanya terbagi per lantai.
+    routes = {floor_id: view["routes"] for floor_id, view in recorder.frames[0]["floors"].items()}
+    assert routes == {"f2": [[0, 1, 0, 2, 1]], "f1": [[0, 0, 0, 1, 1], [0, 1, 0, 2, 1]]}
+    on_stairs = [frame for frame in recorder.frames if frame["on_stairs"]]
+    assert on_stairs and all(frame["inside"] == 1 for frame in on_stairs)
+    assert recorder.frames[-1]["inside"] == 0

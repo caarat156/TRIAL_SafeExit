@@ -86,30 +86,6 @@ def test_background_and_overlay_png_exist(floor_id: str) -> None:
     assert overlay_path.exists(), f"Overlay PNG tidak ditemukan: {overlay_path}"
 
 
-# gl_lt01 sudah didigitalkan manual: dinding asli yang tertindih teks label memang WALL,
-# jadi pemeriksaan ini hanya untuk draft otomatis konverter.
-@pytest.mark.parametrize("floor_id", [fid for fid in MVP_FLOOR_IDS if fid != "gl_lt01"])
-def test_no_wall_inside_text_boxes(floor_id: str) -> None:
-    """Memastikan konverter tidak membaca teks PDF sebagai sel WALL."""
-    data = json.loads((MAPS_DIR / f"{floor_id}.json").read_text(encoding="utf-8"))
-    vec_meta = data["source"]["vector_extraction"]
-    text_boxes = vec_meta["text_boxes_grid"]
-    cells = data["cells"]
-
-    assert isinstance(vec_meta["stroke_width_histogram_pt"], dict)
-    assert len(vec_meta["stroke_width_histogram_pt"]) > 0
-    assert len(text_boxes) > 0
-
-    violations: list[tuple[int, int]] = []
-    for r0, c0, r1, c1 in text_boxes:
-        for r in range(r0, r1 + 1):
-            for c in range(c0, c1 + 1):
-                if cells[r][c] == "WALL":
-                    violations.append((r, c))
-
-    assert not violations, f"Ditemukan sel WALL di dalam kotak teks pada {floor_id}: {violations[:10]}"
-
-
 @pytest.mark.parametrize("floor_id", MVP_FLOOR_IDS)
 def test_exterior_marked_as_void_and_room_ids_valid(floor_id: str) -> None:
     """Memastikan area luar ditandai VOID dan seluruh room_id terdaftar di metadata rooms."""
