@@ -31,7 +31,7 @@ streamlit run streamlit_app.py
 
 Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser. Tab **Perbandingan strategi** menjalankan kelima strategi pada skenario yang sama; dengan 100 orang butuh sekitar setengah menit per run, dan B2 jauh lebih lambat di atas itu. Semua lantai gedung yang dipilih disimulasikan sekaligus; tombol di atas denah mengganti lantai yang ditampilkan.
 
-Halaman ini memakai Streamlit, bukan FastAPI + WebSocket seperti yang tertulis di `docs/BRIEF.md` dan `implementation_plan.md`. Kerangka FastAPI dari Fase 0 (`python run.py`) masih ada, tetapi hanya menampilkan halaman sementara.
+Kerangka FastAPI dari Fase 0 (`python run.py`) masih ada, tetapi hanya menampilkan halaman sementara.
 
 ## Menjalankan Simulasi (CLI)
 
@@ -80,7 +80,8 @@ python tools/render_overlay.py   # butuh requirements-tools.txt dan data/backgro
 ## Struktur Utama
 - `docs/BRIEF.md`, `docs/PROPOSAL.md` — spesifikasi proyek
 - `docs/ASSUMPTIONS.md` — daftar lengkap seluruh asumsi model (`# ASUMSI:`)
-- `docs/explain/` — penjelasan algoritma untuk demo (diisi pada Fase 2–5)
+- `docs/explain/` — penjelasan algoritma untuk demo, mulai dari `docs/explain/README.md`
+- `docs/DEMO.md` — skenario demo dari proposal, cara menjalankan, dan hasilnya
 - `data/raw/` — denah asli PDF/PNG (jangan diubah)
 - `data/maps/` — JSON denah per lantai (diisi pada Fase 1)
 - `data/scenarios/fire_points.json` — 10 titik api evaluasi, lima per gedung
