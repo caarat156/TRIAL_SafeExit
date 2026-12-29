@@ -1,0 +1,28 @@
+# Tampilan SafeExit: hijau rambu evakuasi di atas latar terang.
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#00754A"
+backgroundColor = "#F3F6F5"
+secondaryBackgroundColor = "#E2EAE7"
+textColor = "#17292B"
+font = "Barlow, sans-serif"
+baseFontSize = 17
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/barlow-semi-condensed-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/barlow-semi-condensed-latin-600-normal.woff2"
+weight = 600

@@ -6,6 +6,8 @@ bagian yang terdampak api, asap, atau kepadatan yang dihitung ulang.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from safeexit.algorithms.cost import Graph, RiskCost, add_super_goal
 from safeexit.algorithms.dstar_lite import DStarLitePlanner
 from safeexit.models import SUPER_GOAL, Building, Coord, SimConfig
@@ -40,3 +42,7 @@ class P1Strategy:
             if step is not None:
                 moves[occupant_id] = step
         return moves
+
+    def planned_steps(self, cells: Iterable[Coord]) -> dict[Coord, Coord]:
+        """Rute lengkap semua penghuni saat ini, untuk ditampilkan."""
+        return self.planner.planned_steps(cells)

@@ -194,6 +194,8 @@ class TickSnapshot:
     positions: dict[int, Coord]
     fire: set[Coord]
     smoke: set[Coord]
+    # Rute saat ini: sel -> sel berikutnya, sampai SUPER_GOAL.
+    next_cell: dict[Coord, Coord]
 
 
 @dataclass(frozen=True)
