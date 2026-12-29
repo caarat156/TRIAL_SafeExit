@@ -72,15 +72,30 @@ def test_recording_does_not_change_the_run() -> None:
     assert sum(sum(row.used_exits.values()) for row in recorder.rows.values()) == plain.evacuated
 
 
+def click(app: AppTest, label: str) -> None:
+    """Menekan tombol berdasarkan tulisannya."""
+    next(button for button in app.button if button.label == label).click().run()
+
+
 def test_streamlit_page_runs_a_simulation() -> None:
     """Halaman terbuka, simulasi berjalan, dan titik api di dinding memberi pesan jelas."""
     app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
     assert not app.exception
-    app.button[0].click().run()
+    click(app, "Jalankan simulasi")
     assert not app.exception
     assert app.metric[0].value == "100/100"
 
     app.number_input(key="fire_row").set_value(0)
-    app.button[0].click().run()
+    click(app, "Jalankan simulasi")
     assert not app.exception
     assert "Titik api" in app.error[0].value
+
+
+def test_comparison_tab_shows_all_strategies() -> None:
+    """Tombol perbandingan menjalankan kelima strategi dan menampilkan tabelnya."""
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    app.number_input[0].set_value(20)
+    next(box for box in app.number_input if box.label == "Jumlah run").set_value(1)
+    click(app, "Bandingkan strategi")
+    assert not app.exception
+    assert list(app.dataframe[0].value["Strategi"]) == ["B1", "B2", "B3", "P1", "P2"]

@@ -7,18 +7,27 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import altair as alt
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from safeexit.algorithms.cost import build_neighbors  # noqa: E402
+from safeexit.analysis.comparison import ComparisonRow, compare_strategies  # noqa: E402
 from safeexit.evacuation_plan import EvacuationPlanRow, RunRecorder, room_label  # noqa: E402
 from safeexit.map_io import MAPS_DIR, load_floor  # noqa: E402
 from safeexit.models import Building, FloorGrid, RunMetrics, SimConfig  # noqa: E402
 from safeexit.simulation import STRATEGIES, run_simulation, spawn_occupants  # noqa: E402
 
 DEFAULTS = SimConfig()
+STRATEGY_NAMES = {
+    "B1": "B1, pintu terdekat tetap",
+    "B2": "B2, A* diulang tiap detik",
+    "B3": "B3, agen reaktif",
+    "P1": "P1, A* + D* Lite",
+    "P2": "P2, P1 + algoritma genetika",
+}
 # Contoh awal: api di ujung barat koridor, menutup pintu barat.
 DEFAULT_FIRE = {"gl_lt01": (15, 3)}
 # Streamlit menyisakan ruang kosong besar di atas dan samping; denah butuh lebar itu.
@@ -111,7 +120,12 @@ def show_parameters() -> dict[str, Any]:
         )
         if drafts:
             st.caption(f"Belum bisa dipilih karena denahnya belum punya pintu keluar: {', '.join(drafts)}.")
-        strategy = st.selectbox("Strategi", list(STRATEGIES))
+        strategy = st.selectbox(
+            "Strategi",
+            list(STRATEGIES),
+            index=list(STRATEGIES).index("P1"),
+            format_func=lambda key: STRATEGY_NAMES.get(key, key),
+        )
         floor = ready[floor_id]
         open_cells = sum(row.count("OPEN") for row in floor.cells)
         occupants = st.number_input("Jumlah penghuni", 1, open_cells - 1, DEFAULTS.occupants, step=50)
@@ -206,6 +220,102 @@ def show_exit_usage(building: Building, metrics: RunMetrics) -> None:
     st.dataframe(table, hide_index=True, width="stretch", column_config={"Orang": progress})
 
 
+def comparison_chart(rows: list[dict[str, Any]], column: str, number_format: str) -> alt.LayerChart:
+    """Batang mendatar satu metrik; strategi usulan hijau, pembanding abu-abu."""
+    data = alt.Data(values=[row for row in rows if row[column] is not None])
+    base = alt.Chart(data).encode(
+        x=alt.X(f"{column}:Q", axis=None, scale=alt.Scale(zero=True, padding=36)),
+        y=alt.Y("Strategi:N", title=None, sort=list(STRATEGIES), scale=alt.Scale(domain=list(STRATEGIES)),
+                axis=alt.Axis(ticks=False, domain=False, labelFontSize=15, labelColor="#17292b")),
+        tooltip=["Strategi:N", alt.Tooltip(f"{column}:Q", format=number_format)],
+    )
+    bars = base.mark_bar(size=18, cornerRadiusEnd=4).encode(
+        color=alt.condition("datum.Strategi[0] == 'P'", alt.value("#00754a"), alt.value("#7b8a8c"))
+    )
+    labels = base.mark_text(align="left", dx=6, fontSize=15, color="#17292b").encode(
+        text=alt.Text(f"{column}:Q", format=number_format)
+    )
+    return (bars + labels).properties(height=170).configure_view(stroke=None)
+
+
+def show_comparison(params: dict[str, Any]) -> None:
+    """Menjalankan semua strategi pada skenario di panel lalu menampilkan grafik dan tabel."""
+    st.write(
+        "Semua strategi dijalankan dengan api, penghuni, dan seed yang sama dari panel kiri. "
+        "Pilihan strategi di panel tidak dipakai di sini."
+    )
+    left, right = st.columns([1, 3], vertical_alignment="bottom")
+    runs = left.number_input(
+        "Jumlah run", 1, 30, 3, help="Tiap run memakai seed berikutnya, lalu hasilnya dirata-rata."
+    )
+    clicked = right.button("Bandingkan strategi", type="primary")
+    if params["config"].occupants > 100:
+        st.warning("Di atas 100 orang, perbandingan bisa makan waktu beberapa menit. B2 paling lama.")
+
+    if clicked:
+        floor_id = params["floor_id"]
+        building = Building(floor_id, {floor_id: load_ready_floors()[0][floor_id]})
+        progress = st.progress(0.0, "Menyiapkan perbandingan")
+        try:
+            rows = compare_strategies(
+                building, params["config"], params["fire"], runs,
+                lambda strategy, share: progress.progress(share, f"Menjalankan {STRATEGY_NAMES[strategy]}"),
+            )
+            st.session_state.comparison = {"scenario": scenario_of(params), "rows": rows}
+        except ValueError as error:
+            st.error(f"Perbandingan tidak bisa dijalankan. {error}")
+        progress.empty()
+
+    comparison = st.session_state.get("comparison")
+    if comparison is None:
+        return
+    if comparison["scenario"] != scenario_of(params):
+        st.warning("Parameter berubah. Hasil di bawah masih dari skenario sebelumnya.")
+    show_comparison_result(comparison["rows"])
+
+
+def scenario_of(params: dict[str, Any]) -> dict[str, Any]:
+    """Parameter yang memengaruhi perbandingan, yaitu semuanya kecuali strategi."""
+    return {key: value for key, value in params.items() if key != "strategy"}
+
+
+def show_comparison_result(rows: list[ComparisonRow]) -> None:
+    """Lima grafik kecil sesuai metrik proposal, lalu tabel angkanya."""
+    table = [
+        {
+            "Strategi": row.strategy,
+            "Orang keluar (%)": row.evacuated_percent,
+            "Waktu evakuasi (dtk)": row.evacuation_time,
+            "Paparan api/asap": row.exposure_steps,
+            "Kepadatan puncak (%)": 100 * row.peak_density,
+            "Waktu perencanaan (dtk CPU)": row.planning_cpu_seconds,
+            "Run tuntas": f"{row.completed_runs}/{row.runs}",
+        }
+        for row in rows
+    ]
+    charts = [
+        ("Orang keluar (%)", ",.0f", "Lebih tinggi lebih baik"),
+        ("Waktu evakuasi (dtk)", ",.0f", "Lebih rendah lebih baik"),
+        ("Paparan api/asap", ",.0f", "Lebih rendah lebih baik"),
+        ("Kepadatan puncak (%)", ",.0f", "Lebih rendah lebih baik"),
+        ("Waktu perencanaan (dtk CPU)", ",.2f", "Lebih rendah lebih baik"),
+    ]
+    st.caption(f"Rata-rata {rows[0].runs} run. Hijau: strategi usulan. Abu-abu: pembanding.")
+    columns = st.columns(3) + st.columns(3)
+    for column, (name, number_format, direction) in zip(columns, charts):
+        with column:
+            st.markdown(f"**{name}**  \n{direction}")
+            st.altair_chart(comparison_chart(table, name, number_format), width="stretch")
+            unfinished = [row.strategy for row in rows if row.evacuation_time is None]
+            if name.startswith("Waktu evakuasi") and unfinished:
+                st.caption(f"{', '.join(unfinished)} tidak punya batang karena tidak semua orang keluar.")
+    number_columns = {
+        name: st.column_config.NumberColumn(format="%.2f" if "CPU" in name else "%.1f")
+        for name, _, _ in charts
+    }
+    st.dataframe(table, hide_index=True, width="stretch", column_config=number_columns)
+
+
 def main() -> None:
     """Menyusun halaman."""
     st.set_page_config(page_title="SafeExit", page_icon=":material/exit_to_app:", layout="wide")
@@ -234,21 +344,25 @@ def main() -> None:
     else:
         message.caption("Hasil di layar sesuai parameter ini.")
 
-    map_player(
-        key="player",
-        data={
-            **map_data(params["floor_id"]),
-            "fire_point": params["fire"][1:],
-            "run_id": result["run_id"] if result else 0,
-            "occupants": result["metrics"].occupants if result else 0,
-            "frames": result["frames"] if result else [],
-        },
-        on_fire_change=pick_fire_from_map,
-    )
-    if result:
-        show_metrics(result["metrics"])
-        show_plan(result["plan"])
-        show_exit_usage(result["building"], result["metrics"])
+    simulation_tab, comparison_tab = st.tabs(["Simulasi", "Perbandingan strategi"])
+    with simulation_tab:
+        map_player(
+            key="player",
+            data={
+                **map_data(params["floor_id"]),
+                "fire_point": params["fire"][1:],
+                "run_id": result["run_id"] if result else 0,
+                "occupants": result["metrics"].occupants if result else 0,
+                "frames": result["frames"] if result else [],
+            },
+            on_fire_change=pick_fire_from_map,
+        )
+        if result:
+            show_metrics(result["metrics"])
+            show_plan(result["plan"])
+            show_exit_usage(result["building"], result["metrics"])
+    with comparison_tab:
+        show_comparison(params)
 
 
 main()
