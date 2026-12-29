@@ -36,6 +36,17 @@ Untuk menjalankan tanpa membuka browser:
 python run.py --no-browser
 ```
 
+## Denah Main Building Lantai 1
+
+`data/maps/gl_lt01.json` didigitalkan manual lewat tabel ruang, pintu, tangga, dan EXIT di `tools/digitize_gl_lt01.py`. Untuk memperbaiki denah, ubah tabelnya lalu jalankan:
+
+```bash
+python tools/digitize_gl_lt01.py
+python tools/render_overlay.py --floors gl_lt01   # butuh requirements-tools.txt dan data/backgrounds/gl_lt01.png
+```
+
+`tools/convert_floorplan.py --floors gl_lt01` menimpa file yang sama dengan draft kosong, jadi jalankan ulang `digitize_gl_lt01.py` sesudahnya.
+
 ## Struktur Utama
 - `docs/BRIEF.md`, `docs/PROPOSAL.md` — spesifikasi proyek
 - `docs/ASSUMPTIONS.md` — daftar lengkap seluruh asumsi model (`# ASUMSI:`)

@@ -86,6 +86,9 @@ def draw_legend(draw: ImageDraw.ImageDraw, width: int, height: int) -> None:
         ("VOID (luar)", CELL_COLORS["VOID"]),
         ("OPEN (tanpa label)", CELL_COLORS["OPEN"]),
         ("OPEN (room_id)", ROOM_PALETTE[1]),
+        ("DOOR", CELL_COLORS["DOOR"]),
+        ("STAIR", CELL_COLORS["STAIR"]),
+        ("EXIT", CELL_COLORS["EXIT"]),
     ]
     box_w = 175
     box_h = 18 * len(items) + 12
