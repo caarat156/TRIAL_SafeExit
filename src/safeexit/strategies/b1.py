@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from safeexit.algorithms.astar import astar_search
-from safeexit.algorithms.cost import Graph, octile_distance
+from safeexit.algorithms.cost import Graph, RiskCost, stair_steps
 from safeexit.models import Building, Coord, SimConfig
 
 
@@ -13,6 +13,8 @@ class B1Strategy:
     def __init__(self, building: Building, graph: Graph, config: SimConfig) -> None:
         self.graph = graph
         self.exits = building.get_exits()
+        # RiskCost.distance = jarak saja, tanpa penalti api, asap, atau kepadatan.
+        self.distance = RiskCost(config, stair_steps(building)).distance
         # Untuk tiap penghuni: sel sekarang -> sel berikutnya di rutenya.
         self.next_cell: dict[int, dict[Coord, Coord]] = {}
 
@@ -30,7 +32,7 @@ class B1Strategy:
         moves: dict[int, Coord] = {}
         for occupant_id, cell in positions.items():
             if occupant_id not in self.next_cell:
-                path, _ = astar_search(self.graph, cell, self.exits, octile_distance)
+                path, _ = astar_search(self.graph, cell, self.exits, self.distance)
                 self.next_cell[occupant_id] = dict(zip(path, path[1:]))
             step = self.next_cell[occupant_id].get(cell)
             if step is not None and step not in fire:

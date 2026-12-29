@@ -1,4 +1,4 @@
-"""Loop simulasi satu lantai: api, pengamatan, perencanaan, gerak, lalu metrik (1 tick = 1 detik)."""
+"""Loop simulasi satu gedung: api, pengamatan, perencanaan, gerak, lalu metrik (1 tick = 1 detik)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import random
 import time
 from collections.abc import Callable
 
-from safeexit.algorithms.cost import Graph, build_neighbors
+from safeexit.algorithms.cost import Graph, add_stairs, build_neighbors, stair_steps
 from safeexit.fire import FireModel
 from safeexit.metrics import MetricsRecorder, density_map
 from safeexit.models import Building, CellType, Coord, RunMetrics, SimConfig, TickSnapshot
@@ -65,13 +65,17 @@ def run_simulation(
     starts: list[Coord] | None = None,
     on_tick: Callable[[TickSnapshot], None] | None = None,
 ) -> RunMetrics:
-    """Menjalankan satu run sampai semua penghuni keluar atau batas waktu tercapai."""
+    """Menjalankan satu run sampai semua penghuni keluar atau batas waktu tercapai.
+
+    Penghuni yang memakai tangga hilang dari grid, lalu muncul di sel tangga lantai tujuan
+    setelah `cost_ticks` tick (2 per lantai).
+    # ASUMSI: di dalam tangga tidak ada api, asap, antrean, atau putar balik.
+    """
     if strategy_name not in STRATEGIES:
         raise ValueError(f"Strategi '{strategy_name}' belum tersedia. Pilihan: {list(STRATEGIES)}")
-    if len(building.floors) != 1:
-        raise ValueError("Simulasi saat ini hanya mendukung satu lantai.")
 
     graph = build_neighbors(building)
+    stairs = stair_steps(building)
     if not building.get_exits():
         raise ValueError("Denah belum memiliki EXIT.")
     exits = set(building.get_exits())
@@ -81,16 +85,18 @@ def run_simulation(
     if starts is None:
         starts = spawn_occupants(building, graph, fire_start, config)
     positions = dict(enumerate(starts))
+    # Penghuni di dalam tangga -> (sel tujuan, tick tiba paling cepat).
+    on_stairs: dict[int, tuple[Coord, int]] = {}
     conflict_rng = random.Random(f"{config.seed}-conflict")
 
     perception = Perception(building, graph, config)
     recorder = MetricsRecorder(building, graph)
     cpu_start = time.thread_time()
-    strategy = STRATEGIES[strategy_name](building, graph, config)
+    strategy = STRATEGIES[strategy_name](building, add_stairs(graph, stairs), config)
     recorder.planning_cpu_seconds += time.thread_time() - cpu_start
 
     tick = 0
-    while positions and tick < config.max_ticks:
+    while (positions or on_stairs) and tick < config.max_ticks:
         tick += 1
         fire_model.step()
         fire, smoke = fire_model.burning, fire_model.smoke()
@@ -101,11 +107,29 @@ def run_simulation(
         moves = strategy.choose_moves(positions, known_fire, known_smoke, density)
         recorder.planning_cpu_seconds += time.thread_time() - cpu_start
 
-        positions = resolve_moves(positions, moves, conflict_rng)
+        entering = {
+            person: target for person, target in moves.items() if (positions[person], target) in stairs
+        }
+        walking = {person: cell for person, cell in moves.items() if person not in entering}
+        # Yang tiba ikut berebut sel seperti pejalan kaki; jika kalah atau sel terbakar, menunggu.
+        arriving = {
+            person: landing
+            for person, (landing, arrival) in on_stairs.items()
+            if arrival <= tick and landing not in fire
+        }
+        positions = resolve_moves(positions, walking | arriving, conflict_rng)
+        for person in arriving:
+            if person in positions:
+                del on_stairs[person]
+        for person, landing in entering.items():
+            # Tick ini sudah terhitung sebagai langkah pertama.
+            on_stairs[person] = (landing, tick + stairs[positions.pop(person), landing] - 1)
+
         recorder.record_tick(positions, fire | smoke)
         if on_tick is not None:
             routes = strategy.planned_routes(positions)
-            on_tick(TickSnapshot(tick, dict(positions), fire, smoke, routes))
+            landings = {person: landing for person, (landing, _) in on_stairs.items()}
+            on_tick(TickSnapshot(tick, dict(positions), fire, smoke, routes, landings))
         for occupant_id, cell in list(positions.items()):
             if cell in exits:
                 recorder.record_exit(tick, cell)

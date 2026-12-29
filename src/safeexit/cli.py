@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from safeexit.map_io import floor_json_path, load_floor
+from safeexit.map_io import floor_json_path, load_building_floors, load_floor
 from safeexit.models import Building, RunMetrics, SimConfig
 from safeexit.simulation import STRATEGIES, run_simulation
 
@@ -13,7 +13,12 @@ def parse_args() -> argparse.Namespace:
     """Membaca skenario dan parameter dari baris perintah."""
     defaults = SimConfig()
     parser = argparse.ArgumentParser(description="Jalankan satu simulasi evakuasi SafeExit.")
-    parser.add_argument("--floor", default="gl_lt01", help="ID lantai di data/maps/.")
+    parser.add_argument("--floor", default="gl_lt01", help="ID lantai titik api di data/maps/.")
+    parser.add_argument(
+        "--building",
+        choices=["main_building", "uc_tower"],
+        help="Simulasikan semua lantai gedung ini beserta tangganya, bukan satu lantai saja.",
+    )
     parser.add_argument("--strategy", default="P1", choices=list(STRATEGIES))
     parser.add_argument("--fire", type=int, nargs=2, required=True, metavar=("BARIS", "KOLOM"))
     parser.add_argument("--occupants", type=int, default=defaults.occupants)
@@ -59,7 +64,10 @@ def main() -> None:
         occupants=args.occupants, seed=args.seed, p_fire=args.p_fire, alpha=args.alpha, beta=args.beta
     )
     try:
-        building = Building(args.floor, {args.floor: load_floor(floor_json_path(args.floor))})
+        if args.building:
+            building = load_building_floors(args.building)
+        else:
+            building = Building(args.floor, {args.floor: load_floor(floor_json_path(args.floor))})
         metrics = run_simulation(building, args.strategy, config, (args.floor, *args.fire))
     except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"Gagal: {error}") from error

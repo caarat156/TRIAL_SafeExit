@@ -196,6 +196,8 @@ class TickSnapshot:
     smoke: set[Coord]
     # Rute tiap penghuni: dari posisinya sampai sel EXIT; kosong jika tidak ada jalur.
     routes: dict[int, list[Coord]]
+    # Penghuni yang sedang di dalam tangga (tidak ada di positions) -> sel tangga tujuannya.
+    on_stairs: dict[int, Coord]
 
 
 @dataclass(frozen=True)

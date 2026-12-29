@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from safeexit.algorithms.astar import astar_search
-from safeexit.algorithms.cost import Graph, RiskCost
+from safeexit.algorithms.cost import Graph, RiskCost, stair_steps
 from safeexit.models import Building, Coord, SimConfig
 
 
@@ -13,7 +13,7 @@ class B2Strategy:
     def __init__(self, building: Building, graph: Graph, config: SimConfig) -> None:
         self.graph = graph
         self.exits = building.get_exits()
-        self.cost = RiskCost(config)
+        self.cost = RiskCost(config, stair_steps(building))
         self.paths: dict[int, list[Coord]] = {}
 
     def choose_moves(

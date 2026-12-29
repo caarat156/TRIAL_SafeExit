@@ -22,10 +22,14 @@ KEY_TOLERANCE = 1e-9
 
 
 def follow_route(steps: dict[Coord, Coord], start: Coord, goal: Coord) -> list[Coord]:
-    """Daftar sel dari start sampai tepat sebelum goal; kosong jika tidak ada jalur."""
+    """Daftar sel dari start sampai tepat sebelum goal; kosong jika tidak ada jalur.
+
+    Titik awal yang belum ditanyakan ke perencana pada tick ini (baru turun dari tangga, atau
+    dilayani perencana lain) bisa punya langkah lama yang berputar; itu juga dianggap kosong.
+    """
     route: list[Coord] = []
     cell = start
-    while cell in steps:
+    while cell in steps and len(route) <= len(steps):
         route.append(cell)
         cell = steps[cell]
     return route if cell == goal else []

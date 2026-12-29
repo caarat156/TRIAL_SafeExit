@@ -6,7 +6,7 @@ bagian yang terdampak api, asap, atau kepadatan yang dihitung ulang.
 
 from __future__ import annotations
 
-from safeexit.algorithms.cost import Graph, RiskCost, add_super_goal
+from safeexit.algorithms.cost import Graph, RiskCost, add_super_goal, stair_steps
 from safeexit.algorithms.dstar_lite import DStarLitePlanner, follow_route
 from safeexit.models import SUPER_GOAL, Building, Coord, SimConfig
 
@@ -20,7 +20,7 @@ class P1Strategy:
 
     def __init__(self, building: Building, graph: Graph, config: SimConfig) -> None:
         exits = building.get_exits()
-        self.cost = RiskCost(config)
+        self.cost = RiskCost(config, stair_steps(building))
         self.planner = DStarLitePlanner(
             add_super_goal(graph, exits), exits[0], SUPER_GOAL, self.cost
         )

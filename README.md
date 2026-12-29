@@ -2,7 +2,7 @@
 
 Simulator evakuasi kebakaran dinamis berbasis AI untuk gedung kampus Universitas Ciputra (Main Building hingga UC Tower).
 
-**Status saat ini:** strategi P1 (A* + D* Lite) berjalan utuh di Main Building Lantai 1 lewat halaman web Streamlit dan CLI. Belum ada B1, B2, B3, P2, multi-lantai, editor denah, maupun grafik perbandingan strategi.
+**Status saat ini:** strategi B1, B2, B3, P1, dan P2 berjalan di Main Building (Lantai 4 ke 1) dan UC Tower (Lantai 14 ke 1), termasuk turun lewat tangga, lewat CLI. Halaman web Streamlit masih menampilkan satu lantai. Belum ada editor denah maupun grafik perbandingan strategi.
 
 ## Prasyarat
 - Python 3.11+ (direkomendasikan menggunakan virtual environment `.venv`)
@@ -47,7 +47,14 @@ Windows (PowerShell):
 $env:PYTHONPATH = "src"; python -m safeexit.cli --fire 15 3 --occupants 100 --seed 1
 ```
 
-`--fire` adalah baris dan kolom sel titik api pada grid (mulai dari 0). Contoh di atas menyalakan api di ujung barat koridor. Parameter lain: `--p-fire`, `--alpha`, `--beta`, `--floor`. Seed yang sama selalu memberi hasil yang sama, kecuali waktu CPU.
+`--fire` adalah baris dan kolom sel titik api pada grid (mulai dari 0). Contoh di atas menyalakan api di ujung barat koridor. Parameter lain: `--strategy`, `--p-fire`, `--alpha`, `--beta`, `--floor`. Seed yang sama selalu memberi hasil yang sama, kecuali waktu CPU.
+
+Untuk menyimulasikan satu gedung penuh beserta tangganya, tambahkan `--building main_building` atau `--building uc_tower`. `--floor` lalu berarti lantai tempat api mulai:
+
+```bash
+PYTHONPATH=src python -m safeexit.cli --building main_building --floor gl_lt04 --fire 6 30 --strategy P2
+PYTHONPATH=src python -m safeexit.cli --building uc_tower --floor gb_lt14 --fire 20 20 --strategy P2
+```
 
 ## Denah Lantai
 
