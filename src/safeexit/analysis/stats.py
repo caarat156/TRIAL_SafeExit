@@ -23,9 +23,11 @@ METRICS = (
 STRATEGY_ORDER = ("B1", "B2", "B3", "P1", "P2")
 COMPARISONS = (("P1", "B1"), ("P1", "B2"), ("P1", "B3"), ("P2", "B1"), ("P2", "B2"), ("P2", "B3"), ("P2", "P1"))
 FACTORS = ("p_fire", "alpha", "beta", "closed_exits")
+# "Rata-rata waktu evakuasi" bisa dibaca dua cara, jadi keduanya dilaporkan.
 # (target, strategi, pembanding, metrik, perubahan maksimum dalam persen) dari Bab 2.2 proposal.
 TARGETS = (
-    ("P2 menurunkan rata-rata waktu evakuasi minimal 15% dibanding B1", "P2", "B1", "mean_time", -15),
+    ("P2 menurunkan rata-rata waktu keluar per orang minimal 15% dibanding B1", "P2", "B1", "mean_time", -15),
+    ("P2 menurunkan waktu sampai orang terakhir keluar minimal 15% dibanding B1", "P2", "B1", "total_time", -15),
     ("P2 menurunkan paparan api minimal 30% dibanding B1", "P2", "B1", "exposure_steps", -30),
     ("P1 memangkas waktu perencanaan minimal 50% dibanding B2", "P1", "B2", "planning_cpu_seconds", -50),
 )
@@ -87,7 +89,7 @@ def compare_pairs(rows: list[Row], strategy: str, baseline: str, metric: str) ->
 
 
 def check_targets(rows: list[Row]) -> list[dict[str, Any]]:
-    """Memeriksa tiga target proposal; perubahan harus cukup besar dan signifikan."""
+    """Memeriksa target proposal; perubahan harus cukup besar dan signifikan."""
     results = []
     for target, strategy, baseline, metric, limit in TARGETS:
         result = compare_pairs(rows, strategy, baseline, metric)
