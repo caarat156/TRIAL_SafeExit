@@ -2,7 +2,7 @@
 
 Simulator evakuasi kebakaran dinamis berbasis AI untuk gedung kampus Universitas Ciputra (Main Building hingga UC Tower).
 
-**Status saat ini:** Fase 0 selesai (kerangka proyek, FastAPI kosong, dan `pytest` siap). Belum ada logika simulasi, editor denah, maupun algoritma pathfinding/GA.
+**Status saat ini:** strategi P1 (A* + D* Lite) berjalan utuh di Main Building Lantai 1 lewat CLI. Belum ada B1, B2, B3, P2, multi-lantai, editor denah, maupun tampilan simulasi di web.
 
 ## Prasyarat
 - Python 3.11+ (direkomendasikan menggunakan virtual environment `.venv`)
@@ -35,6 +35,22 @@ Untuk menjalankan tanpa membuka browser:
 ```bash
 python run.py --no-browser
 ```
+
+## Menjalankan Simulasi (CLI)
+
+macOS/Linux:
+
+```bash
+PYTHONPATH=src python -m safeexit.cli --fire 15 3 --occupants 100 --seed 1
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:PYTHONPATH = "src"; python -m safeexit.cli --fire 15 3 --occupants 100 --seed 1
+```
+
+`--fire` adalah baris dan kolom sel titik api pada grid (mulai dari 0). Contoh di atas menyalakan api di ujung barat koridor. Parameter lain: `--p-fire`, `--alpha`, `--beta`, `--floor`. Seed yang sama selalu memberi hasil yang sama, kecuali waktu CPU.
 
 ## Denah Main Building Lantai 1
 

@@ -1,0 +1,122 @@
+"""D* Lite (Koenig & Likhachev, 2002): pencarian mundur dari tujuan yang bisa diperbaiki.
+
+g(s)   = biaya dari s ke tujuan menurut pencarian terakhir.
+rhs(s) = biaya dari s ke tujuan dihitung ulang dari tetangganya.
+Sel disebut konsisten jika g == rhs. Hanya sel yang tidak konsisten masuk antrean,
+sehingga perubahan kecil tidak memicu pencarian dari awal.
+"""
+
+from __future__ import annotations
+
+import heapq
+import math
+from collections.abc import Callable, Iterable
+
+from safeexit.algorithms.cost import Graph, octile_distance
+from safeexit.models import Coord
+
+Key = tuple[float, float]
+
+# Kunci berisi penjumlahan pecahan, jadi dua kunci yang seharusnya sama bisa beda sangat tipis.
+KEY_TOLERANCE = 1e-9
+
+
+class DStarLitePlanner:
+    """Satu perencana untuk satu tujuan; dapat dipakai banyak titik awal bergantian."""
+
+    def __init__(
+        self, graph: Graph, start: Coord, goal: Coord, cost: Callable[[Coord, Coord], float]
+    ) -> None:
+        self.graph = graph
+        self.start = start
+        self.goal = goal
+        self.cost = cost
+        self.km = 0.0
+        self.g: dict[Coord, float] = {}
+        self.rhs: dict[Coord, float] = {goal: 0.0}
+        self.queue: list[tuple[Key, Coord]] = []
+        self.queued_key: dict[Coord, Key] = {}
+        self.expanded_count = 0
+        self._push(goal)
+
+    def cost_from(self, start: Coord) -> float:
+        """Biaya jalur termurah dari start ke tujuan setelah peta terbaru."""
+        self._move_start(start)
+        self._compute_shortest_path()
+        return self._rhs(start)
+
+    def next_step(self, start: Coord) -> Coord | None:
+        """Sel berikutnya di jalur termurah, atau None jika tidak ada jalur."""
+        if self.cost_from(start) == math.inf:
+            return None
+        return min(self.graph[start], key=lambda cell: self.cost(start, cell) + self._g(cell))
+
+    def update_changed_cells(self, changed: Iterable[Coord]) -> None:
+        """Memeriksa ulang tetangga dari sel yang biaya masuknya berubah."""
+        affected = {neighbor for cell in changed for neighbor in self.graph[cell]}
+        for cell in affected:
+            self._update_vertex(cell)
+
+    def _g(self, cell: Coord) -> float:
+        return self.g.get(cell, math.inf)
+
+    def _rhs(self, cell: Coord) -> float:
+        return self.rhs.get(cell, math.inf)
+
+    def _key(self, cell: Coord) -> Key:
+        """Prioritas sel: perkiraan panjang jalur lewat sel itu, lalu jaraknya ke tujuan."""
+        best = min(self._g(cell), self._rhs(cell))
+        return (best + octile_distance(self.start, cell) + self.km, best)
+
+    def _move_start(self, start: Coord) -> None:
+        """Memindahkan titik awal; km menjaga kunci lama tetap menjadi batas bawah."""
+        self.km += octile_distance(self.start, start)
+        self.start = start
+
+    def _push(self, cell: Coord) -> None:
+        key = self._key(cell)
+        self.queued_key[cell] = key
+        heapq.heappush(self.queue, (key, cell))
+
+    def _update_vertex(self, cell: Coord) -> None:
+        """Menghitung ulang rhs lalu menaruh sel di antrean hanya jika tidak konsisten."""
+        if cell != self.goal:
+            self.rhs[cell] = min(
+                (self.cost(cell, neighbor) + self._g(neighbor) for neighbor in self.graph[cell]),
+                default=math.inf,
+            )
+        if self._g(cell) != self._rhs(cell):
+            self._push(cell)
+        else:
+            self.queued_key.pop(cell, None)
+
+    def _drop_outdated_entries(self) -> None:
+        """Membuang entri antrean yang sudah digantikan kunci baru."""
+        while self.queue and self.queued_key.get(self.queue[0][1]) != self.queue[0][0]:
+            heapq.heappop(self.queue)
+
+    def _needs_work(self) -> bool:
+        """True selama jalur dari titik awal belum pasti termurah."""
+        self._drop_outdated_entries()
+        if not self.queue:
+            return False
+        first, second = self._key(self.start)
+        top_key = self.queue[0][0]
+        return top_key < (first + KEY_TOLERANCE, second) or self._g(self.start) != self._rhs(self.start)
+
+    def _compute_shortest_path(self) -> None:
+        """Memperbaiki sel tidak konsisten, dimulai dari prioritas terkecil."""
+        while self._needs_work():
+            old_key, cell = heapq.heappop(self.queue)
+            del self.queued_key[cell]
+            if old_key < self._key(cell):
+                self._push(cell)
+                continue
+            self.expanded_count += 1
+            if self._g(cell) > self._rhs(cell):
+                self.g[cell] = self._rhs(cell)
+            else:
+                self.g[cell] = math.inf
+                self._update_vertex(cell)
+            for neighbor in self.graph[cell]:
+                self._update_vertex(neighbor)

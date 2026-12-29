@@ -77,7 +77,7 @@ def _build_stair_adjacency(
     return adjacency, invalid_links, paired_stairs
 
 
-def _neighbors_for_bfs(
+def walkable_neighbors(
     building: Building,
     coord: Coord,
     stair_adj: dict[Coord, list[Coord]],
@@ -117,7 +117,7 @@ def _bfs_reachable_from_exits(
 
     while queue:
         current = queue.popleft()
-        for neighbor in _neighbors_for_bfs(building, current, stair_adj):
+        for neighbor in walkable_neighbors(building, current, stair_adj):
             if neighbor not in visited:
                 visited.add(neighbor)
                 queue.append(neighbor)
@@ -167,7 +167,7 @@ def validate_building(building: Building) -> ValidationReport:
     # 4. Periksa EXIT tanpa jalur masuk (tidak bertetangga dengan sel OPEN/DOOR/STAIR)
     unreachable_exits: list[dict[str, Any]] = []
     for coord in exits:
-        neighbors = _neighbors_for_bfs(building, coord, stair_adj)
+        neighbors = walkable_neighbors(building, coord, stair_adj)
         has_entry = any(
             building.floors[n[0]].cells[n[1]][n[2]] != CellType.EXIT.value
             for n in neighbors

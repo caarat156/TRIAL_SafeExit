@@ -168,6 +168,55 @@ class Building:
         return exits
 
 
+@dataclass(frozen=True)
+class SimConfig:
+    """Parameter satu run simulasi. # ASUMSI: nilai default dari docs/ASSUMPTIONS.md (A9-A13)."""
+
+    occupants: int = 100
+    seed: int = 0
+    max_ticks: int = 600
+    p_fire: float = 0.10
+    door_fire_factor: float = 0.5
+    burn_ticks: int = 30
+    smoke_radius: int = 2
+    smoke_penalty: float = 5.0
+    alpha: float = 1.0
+    beta: float = 2.0
+    view_radius: int = 5
+    detector_radius: int = 5
+
+
+@dataclass(frozen=True)
+class TickSnapshot:
+    """Keadaan simulasi di akhir satu tick, untuk animasi dan pemeriksaan."""
+
+    tick: int
+    positions: dict[int, Coord]
+    fire: set[Coord]
+    smoke: set[Coord]
+
+
+@dataclass(frozen=True)
+class RunMetrics:
+    """Metrik satu run sesuai Bab 2.2 proposal."""
+
+    strategy: str
+    occupants: int
+    evacuated: int
+    ticks: int
+    total_evacuation_time: int | None
+    mean_evacuation_time: float | None
+    exposure_steps: int
+    peak_density: float
+    planning_cpu_seconds: float
+    exit_usage: dict[Coord, int]
+
+    @property
+    def evacuated_percent(self) -> float:
+        """Persentase penghuni yang berhasil keluar."""
+        return 100 * self.evacuated / self.occupants
+
+
 @dataclass
 class ValidationReport:
     """Hasil pemeriksaan konektivitas dan struktur gedung oleh validator BFS."""
