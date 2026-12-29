@@ -36,3 +36,13 @@ class B1Strategy:
             if step is not None and step not in fire:
                 moves[occupant_id] = step
         return moves
+
+    def planned_routes(self, positions: dict[int, Coord]) -> dict[int, list[Coord]]:
+        """Sisa rute awal tiap penghuni, untuk ditampilkan; kosong jika tidak ada jalur."""
+        routes: dict[int, list[Coord]] = {}
+        for occupant_id, cell in positions.items():
+            route = [cell]
+            while route[-1] in self.next_cell[occupant_id]:
+                route.append(self.next_cell[occupant_id][route[-1]])
+            routes[occupant_id] = route if route[-1] in self.exits else []
+        return routes

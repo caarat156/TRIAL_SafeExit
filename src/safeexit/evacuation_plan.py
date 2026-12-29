@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from safeexit.models import SUPER_GOAL, Building, Coord, TickSnapshot
+from safeexit.models import Building, Coord, TickSnapshot
 
 
 @dataclass
@@ -33,16 +33,6 @@ def room_label(building: Building, cell: Coord) -> str:
     return f"{room_id} {name}" if room_id[0].isdigit() else name
 
 
-def follow_route(next_cell: dict[Coord, Coord], start: Coord) -> list[Coord]:
-    """Daftar sel dari start sampai EXIT; kosong jika tidak ada jalur."""
-    route: list[Coord] = []
-    cell = start
-    while cell in next_cell:
-        route.append(cell)
-        cell = next_cell[cell]
-    return route if cell == SUPER_GOAL else []
-
-
 class RunRecorder:
     """Mengubah TickSnapshot menjadi frame animasi dan tabel rencana evakuasi."""
 
@@ -59,12 +49,8 @@ class RunRecorder:
 
     def record(self, snapshot: TickSnapshot) -> None:
         """Menyimpan satu tick. Dipasang sebagai on_tick di run_simulation."""
-        routes = {
-            person: follow_route(snapshot.next_cell, cell)
-            for person, cell in snapshot.positions.items()
-        }
         if not self.frames:
-            self._record_first_plan(snapshot.tick, routes)
+            self._record_first_plan(snapshot.tick, snapshot.routes)
         self._record_exits(snapshot)
         self.frames.append(
             {
@@ -72,7 +58,7 @@ class RunRecorder:
                 "people": [[person, r, c] for person, (_, r, c) in snapshot.positions.items()],
                 "fire": _rows_and_cols(snapshot.fire),
                 "smoke": _rows_and_cols(snapshot.smoke),
-                "routes": _route_segments(routes.values()),
+                "routes": _route_segments(snapshot.routes.values()),
             }
         )
 

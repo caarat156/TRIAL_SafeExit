@@ -14,6 +14,7 @@ class B2Strategy:
         self.graph = graph
         self.exits = building.get_exits()
         self.cost = RiskCost(config)
+        self.paths: dict[int, list[Coord]] = {}
 
     def choose_moves(
         self,
@@ -27,6 +28,15 @@ class B2Strategy:
         moves: dict[int, Coord] = {}
         for occupant_id, cell in positions.items():
             path, _ = astar_search(self.graph, cell, self.exits, self.cost)
+            self.paths[occupant_id] = path
             if path:
                 moves[occupant_id] = path[1]
         return moves
+
+    def planned_routes(self, positions: dict[int, Coord]) -> dict[int, list[Coord]]:
+        """Sisa jalur A* terakhir tiap penghuni, untuk ditampilkan; kosong jika tidak ada jalur."""
+        routes: dict[int, list[Coord]] = {}
+        for occupant_id, cell in positions.items():
+            path = self.paths[occupant_id]
+            routes[occupant_id] = path[path.index(cell):] if path else []
+        return routes

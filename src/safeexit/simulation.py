@@ -104,8 +104,8 @@ def run_simulation(
         positions = resolve_moves(positions, moves, conflict_rng)
         recorder.record_tick(positions, fire | smoke)
         if on_tick is not None:
-            next_cell = strategy.planned_steps(positions.values())
-            on_tick(TickSnapshot(tick, dict(positions), fire, smoke, next_cell))
+            routes = strategy.planned_routes(positions)
+            on_tick(TickSnapshot(tick, dict(positions), fire, smoke, routes))
         for occupant_id, cell in list(positions.items()):
             if cell in exits:
                 recorder.record_exit(tick, cell)

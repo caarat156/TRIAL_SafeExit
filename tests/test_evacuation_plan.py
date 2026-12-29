@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from grid_helper import make_building
 from safeexit.algorithms.cost import build_neighbors
-from safeexit.evacuation_plan import RunRecorder, follow_route
+from safeexit.evacuation_plan import RunRecorder
 from safeexit.map_io import floor_json_path, load_floor
 from safeexit.models import Building, SimConfig
 from safeexit.simulation import run_simulation, spawn_occupants
@@ -27,9 +27,9 @@ def test_displayed_route_costs_the_same_as_planner() -> None:
     for fire in fires:
         positions = {i: cell for i, cell in enumerate(cells) if cell not in fire}
         strategy.choose_moves(positions, fire, set(), {})
-        steps = strategy.planned_steps(positions.values())
-        for cell in positions.values():
-            route = follow_route(steps, cell)
+        routes = strategy.planned_routes(positions)
+        for occupant_id, cell in positions.items():
+            route = routes[occupant_id]
             expected = strategy.planner.cost_from(cell)
             if not route:
                 assert expected == math.inf

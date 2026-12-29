@@ -31,8 +31,10 @@ class B3Strategy:
         self.cost.update(fire, set(), {})
         moves: dict[int, Coord] = {}
         for occupant_id, cell in positions.items():
-            step = self._step_to_visible_exit(cell)
-            if step is None:
+            path = self._path_to_visible_exit(cell)
+            if path:
+                step = path[1]
+            else:
                 safe_neighbors = [neighbor for neighbor in self.graph[cell] if neighbor not in fire]
                 if not safe_neighbors:
                     continue
@@ -40,12 +42,18 @@ class B3Strategy:
             moves[occupant_id] = step
         return moves
 
-    def _step_to_visible_exit(self, cell: Coord) -> Coord | None:
-        """Langkah pertama ke EXIT terdekat dalam radius pandang, atau None."""
+    def planned_routes(self, positions: dict[int, Coord]) -> dict[int, list[Coord]]:
+        """Jalur ke EXIT yang terlihat, untuk ditampilkan; kosong selama bergerak acak."""
+        return {
+            occupant_id: self._path_to_visible_exit(cell) for occupant_id, cell in positions.items()
+        }
+
+    def _path_to_visible_exit(self, cell: Coord) -> list[Coord]:
+        """Jalur ke EXIT terdekat dalam radius pandang, atau kosong."""
         if cell not in self.visible_exits:
             in_view = cells_within(self.graph, cell, self.view_radius)
             self.visible_exits[cell] = sorted(self.exits & in_view)
         if not self.visible_exits[cell]:
-            return None
+            return []
         path, _ = astar_search(self.graph, cell, self.visible_exits[cell], self.cost)
-        return path[1] if path else None
+        return path

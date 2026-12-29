@@ -126,6 +126,22 @@ def test_p2_head_on_occupants_swap_exits_instead_of_deadlocking() -> None:
     assert p2.choose_moves(positions, set(), set(), {}) == {0: ("f1", 0, 2), 1: ("f1", 0, 5)}
 
 
+@pytest.mark.parametrize("name", ["B1", "B2", "P1", "P2"])
+def test_planned_routes_lead_to_an_exit(name: str) -> None:
+    """Rute untuk layar dimulai di posisi penghuni setelah bergerak; tanpa jalur = kosong."""
+    strategy = make_strategy(name, make_building(["E...#..."]))
+    positions = {0: ("f1", 0, 2), 1: ("f1", 0, 6)}
+    assert strategy.choose_moves(positions, set(), set(), {}) == {0: ("f1", 0, 1)}
+    routes = strategy.planned_routes({0: ("f1", 0, 1), 1: ("f1", 0, 6)})
+    assert routes == {0: [("f1", 0, 1), ("f1", 0, 0)], 1: []}
+
+
+def test_b3_has_a_route_only_while_an_exit_is_visible() -> None:
+    b3 = make_strategy("B3", make_building(["E........"]), replace(NO_SPREAD, view_radius=2))
+    routes = b3.planned_routes({0: ("f1", 0, 2), 1: ("f1", 0, 6)})
+    assert routes == {0: [("f1", 0, 2), ("f1", 0, 1), ("f1", 0, 0)], 1: []}
+
+
 @pytest.mark.parametrize("name", ["B1", "B2", "B3", "P2"])
 def test_strategy_runs_on_main_building_floor_1(name: str) -> None:
     """Denah asli: gerak selalu sah, tidak masuk api, dan hasil sama untuk seed sama."""

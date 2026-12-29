@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 
 from safeexit.algorithms.cost import Graph, add_super_goal
-from safeexit.algorithms.dstar_lite import DStarLitePlanner
+from safeexit.algorithms.dstar_lite import DStarLitePlanner, follow_route
 from safeexit.algorithms.genetic import optimize_exit_assignment
 from safeexit.models import SUPER_GOAL, Building, Coord, SimConfig
 from safeexit.strategies.p1 import P1Strategy
@@ -78,6 +78,20 @@ class P2Strategy(P1Strategy):
         self._swap_doors_of_head_on_pairs(positions, moves)
         return moves
 
+    def planned_routes(self, positions: dict[int, Coord]) -> dict[int, list[Coord]]:
+        """Rute tiap penghuni ke pintu pilihan GA, atau rute P1 jika pintunya tak tercapai."""
+        routes = super().planned_routes(positions)
+        for door, planner in self.door_planners.items():
+            steps = planner.planned_steps(
+                cell for occupant_id, cell in positions.items() if self.door_of[occupant_id] == door
+            )
+            for occupant_id, cell in positions.items():
+                if self.door_of[occupant_id] == door:
+                    routes[occupant_id] = (
+                        follow_route(steps, cell, SUPER_GOAL) or routes[occupant_id]
+                    )
+        return routes
+
     def _assign_doors(self, positions: dict[int, Coord]) -> None:
         """Mengelompokkan penghuni per ruangan lalu menjalankan GA."""
         self.ga_run_count += 1
@@ -100,7 +114,8 @@ class P2Strategy(P1Strategy):
         for members, door in zip(groups.values(), assignment):
             for member in members:
                 self.door_of[member] = door
-        self.door_planners = {door: planners[door] for door in set(assignment)}
+        # Diambil dari door_of, bukan assignment, agar penghuni di luar `positions` tetap terlayani.
+        self.door_planners = {door: planners[door] for door in set(self.door_of.values())}
 
     def _room_of(self, cell: Coord) -> tuple[str, str | None]:
         """Ruangan sebuah sel; sel pintu tidak punya ruangan, jadi ikut ruangan di sebelahnya."""
