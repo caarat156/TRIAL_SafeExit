@@ -8,21 +8,21 @@ SafeExit adalah simulator evakuasi kebakaran berbasis AI untuk gedung kampus Uni
 
 Hasil akhir
 
-Aplikasi web lokal. Perintah python run.py menjalankan server dan membuka browser. Isinya:
+Aplikasi web lokal. Perintah streamlit run streamlit_app.py menjalankan server dan membuka browser (diperbarui 29 Des 2026; sebelumnya python run.py dengan FastAPI). Isinya:
 
 panel parameter: strategi, jumlah penghuni, titik api, probabilitas api, alpha, beta, seed;
 animasi grid multi-lantai dengan pemilih lantai (api, asap, penghuni, rute);
 tabel rencana evakuasi dan laporan metrik;
 halaman perbandingan B1, B2, B3, P1, P2 (tabel dan grafik);
-editor denah (lihat Fase 1).
+editor denah (belum dibuat; denah diedit lewat tabel di tools/floor_plans/, lihat Bab 6 implementation_plan.md).
 
 Selain web, harus ada mode CLI tanpa tampilan untuk menjalankan eksperimen massal.
 
 Keputusan arsitektur (jangan diubah tanpa bertanya)
 Inti simulasi: Python 3.11+. Hanya stdlib dan numpy (numpy sebatas array).
 Dilarang memakai library jadi untuk pathfinding, genetic algorithm, graph, atau ML (networkx, pathfinding, DEAP, scikit-learn, dan sejenisnya). A*, D* Lite, algoritma genetika, dan automata api ditulis sendiri, karena inilah isi penilaian.
-Server: FastAPI dengan WebSocket (kirim state per tick) dan endpoint REST untuk memuat denah dan menjalankan eksperimen.
-Frontend: HTML + JavaScript biasa + Canvas. Tanpa framework dan tanpa build step.
+Server dan halaman: Streamlit (diperbarui 29 Des 2026; sebelumnya FastAPI dengan WebSocket dan REST). Simulasi dihitung sampai selesai, lalu rekamannya diputar di browser.
+Animasi grid: HTML + JavaScript biasa + Canvas, dipasang sebagai komponen Streamlit. Tanpa build step.
 Statistik (rata-rata, interval kepercayaan 95%, uji Wilcoxon) boleh memakai scipy, dengan penjelasan di dokumen.
 Data denah disimpan sebagai JSON di data/maps/.
 Pytest untuk tes. Semua simulasi reproducible lewat seed.
@@ -39,7 +39,7 @@ Pendekatan yang saya inginkan (kamu boleh mengusulkan perbaikan di rencana):
 
 Rasterisasi PDF (atau baca vektor garisnya) dan kalibrasi skala memakai grid kolom.
 Hasilkan grid awal otomatis, tetapi anggap hasil otomatis tidak akurat.
-Sediakan editor denah di web untuk memperbaiki grid secara manual: kuas untuk wall, door, stair, exit, open, room id, dengan undo, zoom, dan tampilan denah asli sebagai background semi transparan.
+Sediakan editor denah di web untuk memperbaiki grid secara manual: kuas untuk wall, door, stair, exit, open, room id, dengan undo, zoom, dan tampilan denah asli sebagai background semi transparan. (Status 29 Des 2026: belum dibuat. Gantinya tabel di tools/floor_plans/ yang diubah menjadi JSON oleh tools/digitize_floors.py.)
 Ekspor ke JSON per lantai. Skema minimal: floor_id, elevation, cell_size_m (default 1 m, dapat diatur), cells (OPEN, WALL, DOOR, STAIR, EXIT, VOID), room_id per sel, dan stairs_links yang menghubungkan sel tangga antarlantai. Lift diperlakukan sebagai VOID (evakuasi hanya lewat tangga).
 Validator: setiap ruangan harus punya jalur ke minimal satu EXIT. Laporkan ruangan yang terisolasi. Mulai dari 3 sampai 4 lantai (satu lantai Main Building, lantai dasar tower, satu lantai tipikal tower). Jangan mencoba mendigitalkan semua file sekaligus.
 Aturan model (dari proposal, kecuali ditandai asumsi)
