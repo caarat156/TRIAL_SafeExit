@@ -6,10 +6,8 @@ bagian yang terdampak api, asap, atau kepadatan yang dihitung ulang.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-
 from safeexit.algorithms.cost import Graph, RiskCost, add_super_goal
-from safeexit.algorithms.dstar_lite import DStarLitePlanner
+from safeexit.algorithms.dstar_lite import DStarLitePlanner, follow_route
 from safeexit.models import SUPER_GOAL, Building, Coord, SimConfig
 
 
@@ -43,6 +41,10 @@ class P1Strategy:
                 moves[occupant_id] = step
         return moves
 
-    def planned_steps(self, cells: Iterable[Coord]) -> dict[Coord, Coord]:
-        """Rute lengkap semua penghuni saat ini, untuk ditampilkan."""
-        return self.planner.planned_steps(cells)
+    def planned_routes(self, positions: dict[int, Coord]) -> dict[int, list[Coord]]:
+        """Rute tiap penghuni sampai EXIT, untuk ditampilkan; kosong jika tidak ada jalur."""
+        steps = self.planner.planned_steps(positions.values())
+        return {
+            occupant_id: follow_route(steps, cell, SUPER_GOAL)
+            for occupant_id, cell in positions.items()
+        }

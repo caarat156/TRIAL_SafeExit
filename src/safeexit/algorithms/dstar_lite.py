@@ -21,6 +21,16 @@ Key = tuple[float, float]
 KEY_TOLERANCE = 1e-9
 
 
+def follow_route(steps: dict[Coord, Coord], start: Coord, goal: Coord) -> list[Coord]:
+    """Daftar sel dari start sampai tepat sebelum goal; kosong jika tidak ada jalur."""
+    route: list[Coord] = []
+    cell = start
+    while cell in steps:
+        route.append(cell)
+        cell = steps[cell]
+    return route if cell == goal else []
+
+
 class DStarLitePlanner:
     """Satu perencana untuk satu tujuan; dapat dipakai banyak titik awal bergantian."""
 
