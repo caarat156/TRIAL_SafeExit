@@ -85,9 +85,9 @@ def run_simulation(
 
     perception = Perception(building, graph, config)
     recorder = MetricsRecorder(building, graph)
-    cpu_start = time.process_time()
+    cpu_start = time.thread_time()
     strategy = STRATEGIES[strategy_name](building, graph, config)
-    recorder.planning_cpu_seconds += time.process_time() - cpu_start
+    recorder.planning_cpu_seconds += time.thread_time() - cpu_start
 
     tick = 0
     while positions and tick < config.max_ticks:
@@ -97,14 +97,15 @@ def run_simulation(
         known_fire, known_smoke = perception.observe(tick, positions.values(), fire, smoke)
         density = density_map(graph, positions)
 
-        cpu_start = time.process_time()
+        cpu_start = time.thread_time()
         moves = strategy.choose_moves(positions, known_fire, known_smoke, density)
-        recorder.planning_cpu_seconds += time.process_time() - cpu_start
+        recorder.planning_cpu_seconds += time.thread_time() - cpu_start
 
         positions = resolve_moves(positions, moves, conflict_rng)
         recorder.record_tick(positions, fire | smoke)
         if on_tick is not None:
-            on_tick(TickSnapshot(tick, dict(positions), fire, smoke))
+            next_cell = strategy.planned_steps(positions.values())
+            on_tick(TickSnapshot(tick, dict(positions), fire, smoke, next_cell))
         for occupant_id, cell in list(positions.items()):
             if cell in exits:
                 recorder.record_exit(tick, cell)
