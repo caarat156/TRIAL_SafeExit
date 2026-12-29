@@ -11,9 +11,19 @@ from safeexit.fire import FireModel
 from safeexit.metrics import MetricsRecorder, density_map
 from safeexit.models import Building, CellType, Coord, RunMetrics, SimConfig, TickSnapshot
 from safeexit.perception import Perception
+from safeexit.strategies.b1 import B1Strategy
+from safeexit.strategies.b2 import B2Strategy
+from safeexit.strategies.b3 import B3Strategy
 from safeexit.strategies.p1 import P1Strategy
+from safeexit.strategies.p2 import P2Strategy
 
-STRATEGIES = {"P1": P1Strategy}
+STRATEGIES = {
+    "B1": B1Strategy,
+    "B2": B2Strategy,
+    "B3": B3Strategy,
+    "P1": P1Strategy,
+    "P2": P2Strategy,
+}
 
 
 def spawn_occupants(
@@ -75,9 +85,9 @@ def run_simulation(
 
     perception = Perception(building, graph, config)
     recorder = MetricsRecorder(building, graph)
-    cpu_start = time.process_time()
+    cpu_start = time.thread_time()
     strategy = STRATEGIES[strategy_name](building, graph, config)
-    recorder.planning_cpu_seconds += time.process_time() - cpu_start
+    recorder.planning_cpu_seconds += time.thread_time() - cpu_start
 
     tick = 0
     while positions and tick < config.max_ticks:
@@ -87,14 +97,15 @@ def run_simulation(
         known_fire, known_smoke = perception.observe(tick, positions.values(), fire, smoke)
         density = density_map(graph, positions)
 
-        cpu_start = time.process_time()
+        cpu_start = time.thread_time()
         moves = strategy.choose_moves(positions, known_fire, known_smoke, density)
-        recorder.planning_cpu_seconds += time.process_time() - cpu_start
+        recorder.planning_cpu_seconds += time.thread_time() - cpu_start
 
         positions = resolve_moves(positions, moves, conflict_rng)
         recorder.record_tick(positions, fire | smoke)
         if on_tick is not None:
-            on_tick(TickSnapshot(tick, dict(positions), fire, smoke))
+            routes = strategy.planned_routes(positions)
+            on_tick(TickSnapshot(tick, dict(positions), fire, smoke, routes))
         for occupant_id, cell in list(positions.items()):
             if cell in exits:
                 recorder.record_exit(tick, cell)

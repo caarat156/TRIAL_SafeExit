@@ -2,7 +2,7 @@
 
 Simulator evakuasi kebakaran dinamis berbasis AI untuk gedung kampus Universitas Ciputra (Main Building hingga UC Tower).
 
-**Status saat ini:** strategi P1 (A* + D* Lite) berjalan utuh di Main Building Lantai 1 lewat CLI. Belum ada B1, B2, B3, P2, multi-lantai, editor denah, maupun tampilan simulasi di web.
+**Status saat ini:** strategi P1 (A* + D* Lite) berjalan utuh di Main Building Lantai 1 lewat halaman web Streamlit dan CLI. Belum ada B1, B2, B3, P2, multi-lantai, editor denah, maupun grafik perbandingan strategi.
 
 ## Prasyarat
 - Python 3.11+ (direkomendasikan menggunakan virtual environment `.venv`)
@@ -23,18 +23,15 @@ pip install -r requirements-tools.txt
 pytest
 ```
 
-## Menjalankan Aplikasi Web Lokal
+## Menjalankan Aplikasi Web
 
 ```bash
-python run.py
+streamlit run streamlit_app.py
 ```
 
-Perintah di atas menjalankan server FastAPI di `http://127.0.0.1:8000` dan membuka browser secara otomatis.  
-Untuk menjalankan tanpa membuka browser:
+Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser.
 
-```bash
-python run.py --no-browser
-```
+Halaman ini memakai Streamlit, bukan FastAPI + WebSocket seperti yang tertulis di `docs/BRIEF.md` dan `implementation_plan.md`. Kerangka FastAPI dari Fase 0 (`python run.py`) masih ada, tetapi hanya menampilkan halaman sementara.
 
 ## Menjalankan Simulasi (CLI)
 
@@ -71,6 +68,8 @@ python tools/render_overlay.py   # butuh requirements-tools.txt dan data/backgro
 - `data/maps/` — JSON denah per lantai (diisi pada Fase 1)
 - `data/scenarios/fire_points.json` — skenario 10 titik api tetap (koordinat diisi pada Fase 1)
 - `src/safeexit/` — inti simulasi, algoritma AI dari nol, strategi, statistik, dan server FastAPI
-- `web/` — frontend HTML + CSS + JavaScript biasa + Canvas (tanpa build step)
+- `streamlit_app.py` — halaman web: panel parameter, laporan metrik, tabel rencana evakuasi
+- `web/player.*` — pemutar animasi grid (HTML + CSS + JavaScript biasa + Canvas, tanpa build step)
+- `static/` — font Barlow (lisensi OFL)
 - `tools/` — utilitas offline konversi denah (terpisah dari inti simulasi)
 - `tests/` — unit test (`pytest`)

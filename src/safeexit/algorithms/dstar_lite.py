@@ -21,6 +21,16 @@ Key = tuple[float, float]
 KEY_TOLERANCE = 1e-9
 
 
+def follow_route(steps: dict[Coord, Coord], start: Coord, goal: Coord) -> list[Coord]:
+    """Daftar sel dari start sampai tepat sebelum goal; kosong jika tidak ada jalur."""
+    route: list[Coord] = []
+    cell = start
+    while cell in steps:
+        route.append(cell)
+        cell = steps[cell]
+    return route if cell == goal else []
+
+
 class DStarLitePlanner:
     """Satu perencana untuk satu tujuan; dapat dipakai banyak titik awal bergantian."""
 
@@ -49,7 +59,24 @@ class DStarLitePlanner:
         """Sel berikutnya di jalur termurah, atau None jika tidak ada jalur."""
         if self.cost_from(start) == math.inf:
             return None
-        return min(self.graph[start], key=lambda cell: self.cost(start, cell) + self._g(cell))
+        return self._cheapest_neighbor(start)
+
+    def planned_steps(self, starts: Iterable[Coord]) -> dict[Coord, Coord]:
+        """Rute dari tiap titik awal sampai tujuan, dalam bentuk sel -> sel berikutnya.
+
+        Hanya membaca hasil next_step terakhir, jadi pencarian tidak berubah. Rute yang
+        bertemu di satu sel berlanjut sama, sehingga tiap sel cukup dihitung sekali.
+        """
+        steps: dict[Coord, Coord] = {}
+        for cell in starts:
+            while cell != self.goal and cell not in steps and self._g(cell) < math.inf:
+                steps[cell] = self._cheapest_neighbor(cell)
+                cell = steps[cell]
+        return steps
+
+    def _cheapest_neighbor(self, cell: Coord) -> Coord:
+        """Tetangga dengan total biaya terkecil sampai ke tujuan."""
+        return min(self.graph[cell], key=lambda neighbor: self.cost(cell, neighbor) + self._g(neighbor))
 
     def update_changed_cells(self, changed: Iterable[Coord]) -> None:
         """Memeriksa ulang tetangga dari sel yang biaya masuknya berubah."""
