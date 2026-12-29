@@ -4,8 +4,8 @@ from dataclasses import replace
 
 import pytest
 
-from grid_helper import make_building
-from safeexit.algorithms.cost import build_neighbors
+from grid_helper import make_building, make_two_floor_building
+from safeexit.algorithms.cost import add_stairs, build_neighbors, stair_steps
 from safeexit.map_io import MAPS_DIR, load_floor
 from safeexit.models import Building, SimConfig
 from safeexit.simulation import STRATEGIES, run_simulation
@@ -62,35 +62,21 @@ def test_b3_moves_randomly_without_visible_exit_but_not_into_fire() -> None:
     assert b3.choose_moves({0: here}, {left, right}, set(), {}) == {}
 
 
-def test_p2_splits_a_crowd_that_p1_sends_to_one_exit() -> None:
-    """Dua ruangan sama-sama lebih dekat ke pintu 1 sel di kiri; pintu lebar ada di kanan."""
+def test_p2_is_faster_than_p1_when_the_nearest_exit_is_too_narrow() -> None:
+    """60 orang lebih dekat ke EXIT 1 sel di kiri, padahal EXIT selebar 4 sel ada di kanan."""
+    room = "#..............###############"
+    corridor = ".............................E"
     building = make_building(
-        [
-            "#################",
-            "#...#...#########",
-            "#...#...#########",
-            "#...#...#########",
-            "#...#...#########",
-            "##+###+##########",
-            "E...............E",
-            "................E",
-            "................E",
-            "................E",
-        ]
+        ["#" * 30, *[room] * 5, "######++++####################", "E" + "." * 29, *[corridor] * 4]
     )
-    floor = building.floors["f1"]
-    for r in range(1, 5):
-        for c in range(1, 4):
-            floor.room_id[r][c] = "A"
-            floor.room_id[r][c + 4] = "B"
-    floor.rooms |= {"A": {"name": "A", "type": "room"}, "B": {"name": "B", "type": "room"}}
-    starts = [("f1", r, c) for r in range(1, 5) for c in (1, 2, 3, 5, 6, 7)]
-    fire = ("f1", 9, 0)
+    starts = [("f1", r, c) for r in range(1, 6) for c in range(1, 13)]
+    fire = ("f1", 11, 0)
     p1 = run_simulation(building, "P1", NO_SPREAD, fire, starts=starts)
     p2 = run_simulation(building, "P2", NO_SPREAD, fire, starts=starts)
-    assert p1.evacuated == p2.evacuated == len(starts)
-    left = ("f1", 6, 0)
-    assert p2.exit_usage.get(left, 0) < p1.exit_usage[left]
+    assert p1.evacuated == p2.evacuated == 60
+    assert p1.exit_usage == {("f1", 7, 0): 60}
+    assert p2.exit_usage[("f1", 7, 0)] < 60
+    assert p2.mean_evacuation_time < 0.9 * p1.mean_evacuation_time
 
 
 def test_p2_reruns_ga_only_when_an_exit_becomes_blocked() -> None:
@@ -114,16 +100,40 @@ def test_p2_takes_another_exit_when_the_corridor_to_its_exit_burns() -> None:
     assert p2.ga_run_count == 1
 
 
-def test_p2_head_on_occupants_swap_exits_instead_of_deadlocking() -> None:
-    """Di lorong 1 sel, dua orang berlawanan arah tidak bisa saling melewati."""
-    building = make_building(["E.......E"])
-    building.floors["f1"].room_id = [["A"] * 5 + ["B"] * 4]
-    p2 = make_strategy("P2", building)
-    p2.choose_moves({0: ("f1", 0, 7), 1: ("f1", 0, 1)}, set(), set(), {})
-    # Masing-masing sudah berjalan menjauhi pintunya dan kini berhadapan di tengah.
+def test_p2_head_on_occupants_swap_diversions_instead_of_deadlocking() -> None:
+    """Di lorong 1 sel, orang yang dialihkan ke kanan bertemu orang yang menuju kiri."""
+    p2 = make_strategy("P2", make_building(["E........E"]))
     positions = {0: ("f1", 0, 3), 1: ("f1", 0, 4)}
+    p2.choose_moves(positions, set(), set(), {})
+    right = p2.doors.index([("f1", 0, 9)])
+    p2.door_planners[right] = p2.make_door_planner(right)
+    p2.diversions = {0: (right, 3.0)}
     assert p2.choose_moves(positions, set(), set(), {}) == {0: ("f1", 0, 4), 1: ("f1", 0, 3)}
     assert p2.choose_moves(positions, set(), set(), {}) == {0: ("f1", 0, 2), 1: ("f1", 0, 5)}
+
+
+def test_p2_drops_a_diversion_that_became_longer_than_planned() -> None:
+    p2 = make_strategy("P2", make_building(["E........E"]))
+    positions = {0: ("f1", 0, 3)}
+    p2.choose_moves(positions, set(), set(), {})
+    right = p2.doors.index([("f1", 0, 9)])
+    p2.door_planners[right] = p2.make_door_planner(right)
+    p2.diversions = {0: (right, 3.0)}
+    assert p2.choose_moves(positions, set(), set(), {}) == {0: ("f1", 0, 4)}
+    smoke = {("f1", 0, 7)}
+    assert p2.choose_moves(positions, set(), smoke, {}) == {0: ("f1", 0, 2)}
+
+
+def test_p2_trip_counts_stairs_doors_and_smoke() -> None:
+    """2 langkah ke tangga, 6 langkah turun, 1 langkah ke EXIT; satu sel di jalur berasap."""
+    building = make_two_floor_building(["..S"], ["SE."], [(0, 2, 0, 0)])
+    graph = add_stairs(build_neighbors(building), stair_steps(building))
+    p2 = STRATEGIES["P2"](building, graph, NO_SPREAD)
+    route = [("f2", 0, 0), ("f2", 0, 1), ("f2", 0, 2), ("f1", 0, 0), ("f1", 0, 1)]
+    trip = p2.make_trip(route, smoke={("f2", 0, 1)})
+    assert (trip.travel_time, trip.fire_penalty) == (9, 5.0)
+    assert [time for time, _ in trip.bottlenecks] == [2, 8, 9]
+    assert p2.make_trip([], smoke=set()) is None
 
 
 @pytest.mark.parametrize("name", ["B1", "B2", "P1", "P2"])

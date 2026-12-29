@@ -1,14 +1,15 @@
 """Algoritma genetika untuk membagi kelompok penghuni ke pintu keluar.
 
 Kromosom = daftar nomor pintu, satu gen per kelompok. Fitness = perkiraan rata-rata waktu
-evakuasi dari model aliran (makin kecil makin baik).
+evakuasi dari model aliran ditambah penalti api (makin kecil makin baik).
 """
 
 from __future__ import annotations
 
 import random
+from collections.abc import Hashable
 
-from safeexit.algorithms.flow_model import FlowEstimate, estimate_evacuation
+from safeexit.algorithms.flow_model import Trip, estimate_evacuation
 
 Chromosome = list[int]
 
@@ -16,7 +17,9 @@ POPULATION_SIZE = 60
 GENERATIONS = 100
 CROSSOVER_RATE = 0.8
 MUTATION_RATE = 0.05
-TOURNAMENT_SIZE = 3  # ASUMSI: proposal tidak menyebut ukuran turnamen.
+# ASUMSI: proposal tidak menyebut ukuran turnamen dan cara membuat populasi awal.
+TOURNAMENT_SIZE = 3
+INITIAL_MUTATION_RATE = 0.2
 
 
 def tournament(
@@ -45,31 +48,29 @@ def mutate(
 
 
 def optimize_exit_assignment(
-    arrivals: list[list[list[float]]],
-    capacities: list[float],
+    trips: list[list[list[Trip | None]]],
+    nearest_doors: Chromosome,
+    service_time: dict[Hashable, float],
     unreachable_time: float,
     rng: random.Random,
-) -> tuple[Chromosome, FlowEstimate]:
-    """Menjalankan GA dan mengembalikan pembagian pintu terbaik beserta perkiraannya."""
-    door_count = len(capacities)
+) -> Chromosome:
+    """Menjalankan GA dan mengembalikan pembagian pintu terbaik yang pernah ditemukan."""
+    door_count = len(trips[0])
     known_fitness: dict[tuple[int, ...], float] = {}
 
     def fitness_of(chromosome: Chromosome) -> float:
         # Kromosom yang sama sering muncul lagi, jadi nilainya disimpan.
         key = tuple(chromosome)
         if key not in known_fitness:
-            estimate = estimate_evacuation(arrivals, chromosome, capacities, unreachable_time)
-            known_fitness[key] = estimate.mean_time
+            known_fitness[key] = estimate_evacuation(
+                trips, chromosome, service_time, unreachable_time
+            )
         return known_fitness[key]
 
-    # Satu kromosom awal berisi pintu tercepat tiap kelompok, sisanya acak.
-    nearest = [
-        min(range(door_count), key=lambda door: sum(group_arrivals[door]))
-        for group_arrivals in arrivals
-    ]
-    population = [nearest]
+    # Populasi awal: pembagian pintu terdekat (rencana P1) dan variasi acaknya.
+    population = [nearest_doors]
     while len(population) < POPULATION_SIZE:
-        population.append([rng.randrange(door_count) for _ in arrivals])
+        population.append(mutate(nearest_doors, door_count, INITIAL_MUTATION_RATE, rng))
     best = min(population, key=fitness_of)
 
     for _ in range(GENERATIONS):
@@ -84,4 +85,4 @@ def optimize_exit_assignment(
             children.append(mutate(second, door_count, MUTATION_RATE, rng))
         population = children[:POPULATION_SIZE]
         best = min(population, key=fitness_of)
-    return best, estimate_evacuation(arrivals, best, capacities, unreachable_time)
+    return best
