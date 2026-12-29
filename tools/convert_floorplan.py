@@ -70,7 +70,7 @@ MVP_FLOORS: dict[str, FloorSpec] = {
         px_per_m=16.40,
         scale_method="scale_bar_0_10m",
         cell_size_m=1.0,
-        crop_box=(30, 80, 1730, 620),
+        crop_box=(30, 80, 1730, 1179),
         stroke_width_threshold_pt=0.5,
         assumptions=[
             "# ASUMSI: cell_size_m = 1.0 m (dikalibrasi dari scale bar 0m-10m = 164 px pada 150 DPI).",

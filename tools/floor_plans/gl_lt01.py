@@ -1,35 +1,18 @@
-"""Digitalisasi manual Main Building Lantai 1 (gl_lt01) di atas draft konverter.
+"""Tabel denah Main Building Lantai 1 (gl_lt01), dibaca dari "GL Lantai 1.pdf".
 
-Draft otomatis tidak punya pintu, tangga, dan EXIT, serta salah menandai lobi,
-restoran, dan dapur sebagai VOID. Skrip ini menggambar ulang grid dari hasil
-pembacaan denah "GL Lantai 1.pdf" dengan urutan:
-
-1. Isi seluruh badan gedung dengan WALL (luar gedung tetap VOID).
-2. "Lubangi" WALL dengan sel OPEN untuk tiap ruangan pada tabel ROOMS.
-3. Tandai lift, shaft, dan ruang teknis sebagai VOID (tabel VOID_AREAS).
-4. Pasang DOOR, STAIR, dan EXIT.
-
-Semua kotak ditulis (baris_awal, kolom_awal, baris_akhir, kolom_akhir) dan kedua
-ujungnya ikut terisi. Satu sel = 1 m x 1 m, dihitung dari pojok kiri atas crop_box.
-
-Jalankan ulang skrip ini setiap kali tools/convert_floorplan.py dijalankan untuk
-gl_lt01, karena konverter menimpa JSON dengan draft kosong:
-    python tools/digitize_gl_lt01.py
+Cara membaca tabel dan cara menulis ulang JSON ada di tools/digitize_floors.py.
 """
 
 from __future__ import annotations
-
-import json
-from pathlib import Path
-
-PROJECT_ROOT: Path = Path(__file__).resolve().parents[1]
-JSON_PATH: Path = PROJECT_ROOT / "data" / "maps" / "gl_lt01.json"
 
 Box = tuple[int, int, int, int]
 Cell = tuple[int, int]
 
 # Badan gedung, termasuk dinding luar.
-BUILDING_BOX: Box = (4, 2, 24, 102)
+BUILDING_BOXES: list[Box] = [
+    (4, 2, 24, 102),
+    (63, 60, 65, 64),  # Kaki tangga selatan di tepi plaza
+]
 
 # room_id -> (nama, tipe, daftar kotak sel OPEN)
 ROOMS: dict[str, tuple[str, str, list[Box]]] = {
@@ -72,7 +55,11 @@ ROOMS: dict[str, tuple[str, str, list[Box]]] = {
     "STAIR_W": ("Tangga Barat", "stairwell", [(13, 3, 13, 4)]),
     "STAIR_C": ("Tangga Tengah", "stairwell", [(12, 61, 13, 61), (11, 62, 13, 62)]),
     "STAIR_E": ("Tangga Timur", "stairwell", [(12, 100, 12, 101)]),
+    "STAIR_S": ("Tangga Selatan", "stairwell", [(64, 62, 64, 62)]),
 }
+
+# Dinding atau kolom yang berdiri di dalam kotak ROOMS.
+WALLS: list[Box] = []
 
 # Area yang tidak bisa dilalui penghuni.
 VOID_AREAS: list[Box] = [
@@ -122,6 +109,8 @@ STAIRS: dict[str, Cell] = {
     "STAIR_W": (12, 3),
     "STAIR_C": (11, 61),
     "STAIR_E": (11, 101),
+    # # ASUMSI: anak tangganya tidak digambar di Lantai 1; letaknya mengikuti Lantai 2-4.
+    "STAIR_S": (64, 63),
 }
 
 # room_id pintu keluar -> (nama, daftar kotak sel EXIT)
@@ -139,6 +128,7 @@ EXITS: dict[str, tuple[str, list[Box]]] = {
     # # ASUMSI: celah dinding timur 109 adalah pintu keluar.
     "EXIT_109": ("Bukaan timur 109", [(14, 102, 15, 102)]),
     "EXIT_STAIR_E": ("Pintu luar tangga timur", [(12, 102, 12, 102)]),
+    "EXIT_STAIR_S": ("Kaki tangga selatan ke plaza", [(64, 61, 64, 61)]),
 }
 
 ASSUMPTIONS: list[str] = [
@@ -151,73 +141,10 @@ ASSUMPTIONS: list[str] = [
     "# ASUMSI: Ruang panel dan LPG yang pintunya hanya ke luar gedung ditandai VOID (tanpa penghuni).",
     "# ASUMSI: Tangga barat dan timur hanya berpintu ke luar gedung, sehingga hanya dipakai penghuni lantai atas.",
     "# ASUMSI: Tiap tangga diwakili satu sel STAIR di anak tangga pertama; ruas tangga lainnya VOID.",
+    "# ASUMSI: Tangga selatan turun langsung ke plaza; anak tangganya tidak digambar di Lantai 1, jadi letaknya mengikuti Lantai 2-4.",
     "# ASUMSI: Meja, wastafel, dan perabot lain tidak dimodelkan sebagai penghalang.",
     "# ASUMSI: Lift dan shaft ditandai VOID.",
     "# ASUMSI: Area plaza luar tidak dimasukkan ke grid; EXIT berada di batas gedung.",
     "# ASUMSI: GL dan GB dimodelkan sebagai dua graf terpisah pada MVP.",
     "# ASUMSI: Detektor api & asap aktif di semua ruangan dan koridor.",
 ]
-
-
-def cells_in_box(box: Box) -> list[Cell]:
-    """Mendaftar semua sel (baris, kolom) di dalam satu kotak."""
-    row_start, col_start, row_end, col_end = box
-    cells: list[Cell] = []
-    for row in range(row_start, row_end + 1):
-        for col in range(col_start, col_end + 1):
-            cells.append((row, col))
-    return cells
-
-
-def build_grid(rows: int, cols: int) -> tuple[list[list[str]], list[list[str | None]], dict[str, dict[str, str]]]:
-    """Menyusun cells, room_id, dan metadata rooms dari tabel di atas."""
-    cells: list[list[str]] = [["VOID"] * cols for _ in range(rows)]
-    room_id: list[list[str | None]] = [[None] * cols for _ in range(rows)]
-    rooms: dict[str, dict[str, str]] = {}
-
-    for row, col in cells_in_box(BUILDING_BOX):
-        cells[row][col] = "WALL"
-
-    for rid, (name, room_type, boxes) in ROOMS.items():
-        rooms[rid] = {"name": name, "type": room_type}
-        for box in boxes:
-            for row, col in cells_in_box(box):
-                cells[row][col] = "OPEN"
-                room_id[row][col] = rid
-
-    for box in VOID_AREAS:
-        for row, col in cells_in_box(box):
-            cells[row][col] = "VOID"
-
-    for row, col in DOORS:
-        cells[row][col] = "DOOR"
-
-    for rid, (row, col) in STAIRS.items():
-        cells[row][col] = "STAIR"
-        room_id[row][col] = rid
-
-    for rid, (name, boxes) in EXITS.items():
-        rooms[rid] = {"name": name, "type": "exit"}
-        for box in boxes:
-            for row, col in cells_in_box(box):
-                cells[row][col] = "EXIT"
-                room_id[row][col] = rid
-
-    return cells, room_id, rooms
-
-
-def main() -> None:
-    """Menimpa bagian grid pada gl_lt01.json; metadata sumber denah dipertahankan."""
-    floor = json.loads(JSON_PATH.read_text(encoding="utf-8"))
-    floor["cells"], floor["room_id"], floor["rooms"] = build_grid(floor["rows"], floor["cols"])
-    floor["assumptions"] = ASSUMPTIONS
-    floor["source"]["notes"] = (
-        "Digitalisasi manual lewat tools/digitize_gl_lt01.py. "
-        "stairs_links diisi setelah gl_lt04 punya sel STAIR."
-    )
-    JSON_PATH.write_text(json.dumps(floor, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[gl_lt01] {len(ROOMS)} ruang, {len(DOORS)} sel DOOR, {len(STAIRS)} STAIR, {len(EXITS)} pintu keluar")
-
-
-if __name__ == "__main__":
-    main()

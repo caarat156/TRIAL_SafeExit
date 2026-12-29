@@ -52,16 +52,16 @@ $env:PYTHONPATH = "src"; python -m safeexit.cli --fire 15 3 --occupants 100 --se
 
 `--fire` adalah baris dan kolom sel titik api pada grid (mulai dari 0). Contoh di atas menyalakan api di ujung barat koridor. Parameter lain: `--p-fire`, `--alpha`, `--beta`, `--floor`. Seed yang sama selalu memberi hasil yang sama, kecuali waktu CPU.
 
-## Denah Main Building Lantai 1
+## Denah Lantai
 
-`data/maps/gl_lt01.json` didigitalkan manual lewat tabel ruang, pintu, tangga, dan EXIT di `tools/digitize_gl_lt01.py`. Untuk memperbaiki denah, ubah tabelnya lalu jalankan:
+Keempat lantai (`gl_lt01`, `gl_lt04`, `gb_lt01`, `gb_lt14`) didigitalkan manual. Tabel ruang, pintu, tangga, dan EXIT tiap lantai ada di `tools/floor_plans/`. Tangga bernama sama di dua lantai satu gedung otomatis terhubung lewat `stairs_links`. Untuk memperbaiki denah, ubah tabelnya lalu jalankan:
 
 ```bash
-python tools/digitize_gl_lt01.py
-python tools/render_overlay.py --floors gl_lt01   # butuh requirements-tools.txt dan data/backgrounds/gl_lt01.png
+python tools/digitize_floors.py
+python tools/render_overlay.py   # butuh requirements-tools.txt dan data/backgrounds/*.png
 ```
 
-`tools/convert_floorplan.py --floors gl_lt01` menimpa file yang sama dengan draft kosong, jadi jalankan ulang `digitize_gl_lt01.py` sesudahnya.
+`tools/convert_floorplan.py` membuat `data/backgrounds/*.png`, tetapi menimpa JSON dengan draft kosong, jadi jalankan ulang `digitize_floors.py` sesudahnya.
 
 ## Struktur Utama
 - `docs/BRIEF.md`, `docs/PROPOSAL.md` — spesifikasi proyek
