@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from safeexit.models import Building, Coord, RunMetrics, SimConfig
+from safeexit.placement import RoomCounts, spawn_in_rooms
 from safeexit.simulation import STRATEGIES, run_simulation
 
 
@@ -29,8 +30,12 @@ def compare_strategies(
     fire_start: Coord,
     runs: int,
     on_progress: Callable[[str, float], None] | None = None,
+    people: RoomCounts | None = None,
 ) -> list[ComparisonRow]:
-    """Menjalankan tiap strategi `runs` kali; run ke-i memakai seed yang sama di semua strategi."""
+    """Menjalankan tiap strategi `runs` kali; run ke-i memakai seed yang sama di semua strategi.
+
+    `people` = jumlah orang per ruangan; None berarti disebar acak di seluruh gedung.
+    """
     rows: list[ComparisonRow] = []
     total = len(STRATEGIES) * runs
     done = 0
@@ -40,7 +45,10 @@ def compare_strategies(
             if on_progress is not None:
                 on_progress(strategy, done / total)
             run_config = replace(config, seed=config.seed + i)
-            results.append(run_simulation(building, strategy, run_config, fire_start))
+            starts = None
+            if people is not None:
+                starts = spawn_in_rooms(building, people, fire_start, run_config.seed)
+            results.append(run_simulation(building, strategy, run_config, fire_start, starts))
             done += 1
         rows.append(summarize_runs(strategy, results))
     return rows

@@ -20,6 +20,7 @@ from safeexit.evacuation_plan import EvacuationPlanRow, RunRecorder, room_label 
 from safeexit.experiment import load_fire_points  # noqa: E402
 from safeexit.map_io import load_building_floors  # noqa: E402
 from safeexit.models import Building, FloorGrid, RunMetrics, SimConfig  # noqa: E402
+from safeexit.placement import RoomCounts, open_cells_by_room, spawn_in_rooms  # noqa: E402
 from safeexit.simulation import STRATEGIES, run_simulation, spawn_occupants  # noqa: E402
 
 DEFAULTS = SimConfig()
@@ -134,6 +135,29 @@ def pick_fire_from_map() -> None:
         set_fire_cell(cell["floor_id"], cell["row"], cell["col"])
 
 
+def edit_people_per_room(building: Building) -> RoomCounts:
+    """Pilih ruangan yang terisi, lalu isi jumlah orangnya; ruangan lain kosong."""
+    rooms = open_cells_by_room(building)
+    names = {
+        room: f"{floor_name(building.floors[room[0]])}: {room_label(building, cells[0])}"
+        for room, cells in rooms.items()
+    }
+    chosen = st.multiselect(
+        "Ruangan yang terisi",
+        list(rooms),
+        format_func=names.get,
+        key=f"rooms_{building.building_id}",
+        placeholder="Cari ruangan",
+    )
+    people: RoomCounts = {}
+    for room in chosen:
+        capacity = len(rooms[room])
+        people[room] = st.number_input(
+            f"{names[room]} (muat {capacity})", 1, capacity, min(20, capacity), key=f"people_{room}"
+        )
+    return people
+
+
 def show_parameters() -> dict[str, Any]:
     """Panel parameter; mengembalikan pilihan pengguna."""
     with st.sidebar:
@@ -154,7 +178,16 @@ def show_parameters() -> dict[str, Any]:
             format_func=lambda key: STRATEGY_NAMES.get(key, key),
         )
         open_cells = sum(row.count("OPEN") for floor in building.floors.values() for row in floor.cells)
-        occupants = st.number_input("Jumlah penghuni", 1, open_cells - 1, DEFAULTS.occupants, step=50)
+        placement = st.radio("Posisi awal penghuni", ["Acak di seluruh gedung", "Atur per ruangan"])
+        people = None
+        if placement == "Atur per ruangan":
+            people = edit_people_per_room(building)
+            occupants = sum(people.values())
+            st.caption(f"Total {occupants} orang. Posisi di dalam ruangan diacak menurut seed.")
+        else:
+            occupants = st.number_input(
+                "Jumlah penghuni", 1, open_cells - 1, DEFAULTS.occupants, step=50
+            )
 
         if "fire_row" not in st.session_state:
             reset_fire_floor()
@@ -186,6 +219,7 @@ def show_parameters() -> dict[str, Any]:
     return {
         "building_id": building_id,
         "strategy": strategy,
+        "people": people,
         "fire": (fire_floor, fire_row, fire_col),
         "config": SimConfig(occupants=occupants, seed=seed, p_fire=p_fire, alpha=alpha, beta=beta),
     }
@@ -194,7 +228,10 @@ def show_parameters() -> dict[str, Any]:
 def run(params: dict[str, Any]) -> dict[str, Any]:
     """Menjalankan satu simulasi sampai selesai dan menyimpan rekamannya."""
     building, config = load_building(params["building_id"]), params["config"]
-    starts = spawn_occupants(building, build_neighbors(building), params["fire"], config)
+    if params["people"] is None:
+        starts = spawn_occupants(building, build_neighbors(building), params["fire"], config)
+    else:
+        starts = spawn_in_rooms(building, params["people"], params["fire"], config.seed)
     recorder = RunRecorder(building, starts)
     metrics = run_simulation(
         building, params["strategy"], config, params["fire"], starts, recorder.record
@@ -315,6 +352,7 @@ def show_comparison(params: dict[str, Any]) -> None:
             rows = compare_strategies(
                 building, params["config"], params["fire"], runs,
                 lambda strategy, share: progress.progress(share, f"Menjalankan {STRATEGY_NAMES[strategy]}"),
+                params["people"],
             )
             st.session_state.comparison = {"scenario": scenario_of(params), "rows": rows}
         except ValueError as error:

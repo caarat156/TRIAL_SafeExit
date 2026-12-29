@@ -130,3 +130,19 @@ def test_evaluation_fire_point_fills_the_panel() -> None:
     app.number_input(key="fire_row").set_value(14).run()
     assert not app.exception
     assert app.selectbox(key="fire_preset").value is None
+
+
+def test_people_per_room_reach_the_simulation() -> None:
+    """Orang ditaruh di ruangan yang dipilih, dan ruangan penuh berapi memberi pesan jelas."""
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    app.radio[0].set_value("Atur per ruangan").run()
+    click(app, "Jalankan simulasi")
+    assert "minimal satu ruangan" in app.error[0].value
+
+    app.multiselect[0].select(("gl_lt01", "114")).run()
+    next(box for box in app.number_input if "114" in box.label).set_value(12)
+    click(app, "Jalankan simulasi")
+    assert not app.exception and not app.error
+    assert app.metric[0].value == "12/12"
+    plan = app.dataframe[0].value
+    assert list(plan["Ruangan"]) == ["114 Lab Histologi + PA"]
