@@ -1,49 +1,62 @@
-"""Model kapasitas aliran: perkiraan waktu keluar jika tiap kelompok diberi satu pintu."""
+"""Model kapasitas aliran: perkiraan waktu evakuasi jika tiap kelompok diberi satu pintu keluar.
+
+Setiap pintu, tangga, dan EXIT adalah titik sempit yang melayani orang satu per satu.
+"""
 
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass
+import heapq
+from collections.abc import Hashable
+from typing import NamedTuple
 
 
-@dataclass(frozen=True)
-class FlowEstimate:
-    """Perkiraan rata-rata waktu keluar, dan waktu orang terakhir keluar di tiap kelompok."""
+class Trip(NamedTuple):
+    """Perjalanan satu orang ke satu pintu keluar, sebelum memperhitungkan antrean."""
 
-    mean_time: float
-    group_times: list[float]
+    travel_time: int
+    fire_penalty: float
+    # (waktu tiba, titik sempit) berurutan sepanjang rute; yang terakhir selalu EXIT.
+    bottlenecks: tuple[tuple[int, Hashable], ...]
 
 
 def estimate_evacuation(
-    arrivals: list[list[list[float]]],
+    trips: list[list[list[Trip | None]]],
     assignment: list[int],
-    capacities: list[float],
+    service_time: dict[Hashable, float],
     unreachable_time: float,
-) -> FlowEstimate:
-    """Mengantrekan orang di pintunya masing-masing, yang datang lebih dulu keluar lebih dulu.
+) -> float:
+    """Rata-rata waktu keluar ditambah penalti api, untuk satu pembagian pintu.
 
-    arrivals[kelompok][pintu] = waktu tiba tiap anggota kelompok di pintu itu.
-    assignment[kelompok] = pintu yang dipilih. capacities[pintu] = orang per detik.
-    Orang tanpa jalur (waktu tiba tak hingga) dihitung selama `unreachable_time`.
+    trips[kelompok][pintu] = perjalanan tiap anggota ke pintu itu (None = tidak ada jalur).
+    assignment[kelompok] = nomor pintu. service_time[titik] = detik per orang.
     """
-    queues: dict[int, list[tuple[float, int]]] = {}
-    group_times = [0.0] * len(assignment)
-    total_time, people = 0.0, 0
+    total = 0.0
+    people: list[Trip] = []
+    trapped = 0
     for group, door in enumerate(assignment):
-        for arrival in arrivals[group][door]:
-            people += 1
-            if arrival == math.inf:
-                total_time += unreachable_time
-                group_times[group] = unreachable_time
+        for trip in trips[group][door]:
+            if trip is None:
+                trapped += 1
             else:
-                queues.setdefault(door, []).append((arrival, group))
+                people.append(trip)
+                total += trip.travel_time + trip.fire_penalty
+    total += trapped * unreachable_time
 
-    for door, queue in queues.items():
-        service_time = 1 / capacities[door]
-        door_free_at = 0.0
-        for arrival, group in sorted(queue):
-            exit_time = max(arrival, door_free_at)
-            door_free_at = exit_time + service_time
-            total_time += exit_time
-            group_times[group] = max(group_times[group], exit_time)
-    return FlowEstimate(total_time / people, group_times)
+    # Peristiwa (waktu tiba, orang, titik ke berapa) selalu diproses dari yang paling awal,
+    # sehingga di tiap titik sempit yang tiba lebih dulu dilayani lebih dulu.
+    events = [(trip.bottlenecks[0][0], person, 0) for person, trip in enumerate(people)]
+    heapq.heapify(events)
+    free_at: dict[Hashable, float] = {}
+    while events:
+        arrival, person, index = events[0]
+        bottlenecks = people[person].bottlenecks
+        planned_time, place = bottlenecks[index]
+        start = max(arrival, free_at.get(place, 0.0))
+        free_at[place] = start + service_time[place]
+        if index + 1 < len(bottlenecks):
+            walk = bottlenecks[index + 1][0] - planned_time
+            heapq.heapreplace(events, (start + walk, person, index + 1))
+        else:
+            total += start - planned_time  # Total lama menunggu orang ini.
+            heapq.heappop(events)
+    return total / (len(people) + trapped)

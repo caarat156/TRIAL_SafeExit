@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import sys
 from collections import Counter
 from pathlib import Path
@@ -16,6 +17,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from safeexit.algorithms.cost import build_neighbors  # noqa: E402
 from safeexit.analysis.comparison import ComparisonRow, compare_strategies  # noqa: E402
 from safeexit.evacuation_plan import EvacuationPlanRow, RunRecorder, room_label  # noqa: E402
+from safeexit.experiment import load_fire_points  # noqa: E402
 from safeexit.map_io import load_building_floors  # noqa: E402
 from safeexit.models import Building, FloorGrid, RunMetrics, SimConfig  # noqa: E402
 from safeexit.simulation import STRATEGIES, run_simulation, spawn_occupants  # noqa: E402
@@ -34,6 +36,7 @@ DEFAULT_FIRE = {"gl_lt01": (15, 3)}
 # Streamlit menyisakan ruang kosong besar di atas dan samping; denah butuh lebar itu.
 PAGE_CSS = "<style>.stMainBlockContainer { padding: 2.5rem 2.5rem 4rem; }</style>"
 
+SUMMARY_PATH = PROJECT_ROOT / "results" / "evaluation_summary.csv"
 WEB_DIR = PROJECT_ROOT / "web"
 map_player = st.components.v2.component(
     "safeexit_player",
@@ -101,17 +104,34 @@ def reset_fire_cell() -> None:
     """Posisi awal titik api di lantai yang dipilih."""
     floor = load_building(st.session_state.building_id).floors[st.session_state.fire_floor]
     first_open = next((r, row.index("OPEN")) for r, row in enumerate(floor.cells) if "OPEN" in row)
-    row, col = DEFAULT_FIRE.get(floor.floor_id, first_open)
+    set_fire_cell(floor.floor_id, *DEFAULT_FIRE.get(floor.floor_id, first_open))
+
+
+def set_fire_cell(floor_id: str, row: int, col: int) -> None:
+    """Mengisi panel titik api; pilihan titik evaluasi dikosongkan karena posisinya berubah."""
+    st.session_state.fire_floor = floor_id
     st.session_state.fire_row, st.session_state.fire_col = row, col
+    clear_preset()
+
+
+def clear_preset() -> None:
+    """Posisi yang diisi sendiri bukan lagi titik evaluasi."""
+    st.session_state.fire_preset = None
+
+
+def use_preset() -> None:
+    """Memindahkan api ke titik evaluasi yang dipilih, tanpa mengosongkan pilihannya."""
+    point = st.session_state.fire_preset
+    if point is not None:
+        set_fire_cell(point["floor"], point["row"], point["col"])
+        st.session_state.fire_preset = point
 
 
 def pick_fire_from_map() -> None:
     """Klik di denah mengisi lantai, baris, dan kolom titik api di panel."""
     cell = st.session_state.player.fire
     if cell:
-        st.session_state.fire_floor = cell["floor_id"]
-        st.session_state.fire_row = cell["row"]
-        st.session_state.fire_col = cell["col"]
+        set_fire_cell(cell["floor_id"], cell["row"], cell["col"])
 
 
 def show_parameters() -> dict[str, Any]:
@@ -138,7 +158,15 @@ def show_parameters() -> dict[str, Any]:
 
         if "fire_row" not in st.session_state:
             reset_fire_floor()
-        st.markdown("**Titik api**  \nKlik denah, atau isi posisinya.")
+        st.markdown("**Titik api**  \nKlik denah, pilih titik evaluasi, atau isi posisinya.")
+        st.selectbox(
+            "Titik api evaluasi",
+            [point for point in load_fire_points() if point["building"] == building_id],
+            format_func=lambda point: f"{point['id']} {point['name']}",
+            key="fire_preset",
+            placeholder="Pilih titik",
+            on_change=use_preset,
+        )
         fire_floor = st.selectbox(
             "Lantai",
             list(building.floors),
@@ -148,8 +176,8 @@ def show_parameters() -> dict[str, Any]:
         )
         floor = building.floors[fire_floor]
         left, right = st.columns(2)
-        fire_row = left.number_input("Baris", 0, floor.rows - 1, key="fire_row")
-        fire_col = right.number_input("Kolom", 0, floor.cols - 1, key="fire_col")
+        fire_row = left.number_input("Baris", 0, floor.rows - 1, key="fire_row", on_change=clear_preset)
+        fire_col = right.number_input("Kolom", 0, floor.cols - 1, key="fire_col", on_change=clear_preset)
 
         p_fire = st.slider("Probabilitas api menyebar", 0.0, 1.0, DEFAULTS.p_fire, 0.01)
         alpha = st.number_input("Alpha, bobot asap", 0.0, 100.0, DEFAULTS.alpha, 0.5)
@@ -234,8 +262,13 @@ def show_exit_usage(building: Building, metrics: RunMetrics) -> None:
     st.dataframe(table, hide_index=True, width="stretch", column_config={"Orang": progress})
 
 
-def comparison_chart(rows: list[dict[str, Any]], column: str, number_format: str) -> alt.LayerChart:
-    """Batang mendatar satu metrik; strategi usulan hijau, pembanding abu-abu."""
+def comparison_chart(
+    rows: list[dict[str, Any]], column: str, number_format: str, interval: tuple[str, str] | None = None
+) -> alt.LayerChart:
+    """Batang mendatar satu metrik; strategi usulan hijau, pembanding abu-abu.
+
+    `interval` = nama kolom batas bawah dan atas, digambar sebagai garis di ujung batang.
+    """
     data = alt.Data(values=[row for row in rows if row[column] is not None])
     base = alt.Chart(data).encode(
         x=alt.X(f"{column}:Q", axis=None, scale=alt.Scale(zero=True, padding=36)),
@@ -249,7 +282,16 @@ def comparison_chart(rows: list[dict[str, Any]], column: str, number_format: str
     labels = base.mark_text(align="left", dx=6, fontSize=15, color="#17292b").encode(
         text=alt.Text(f"{column}:Q", format=number_format)
     )
-    return (bars + labels).properties(height=170).configure_view(stroke=None)
+    chart = bars + labels
+    if interval is not None:
+        low, high = interval
+        # Angka ditaruh setelah garis interval agar tidak tertimpa.
+        labels = labels.encode(x=alt.X(f"{high}:Q", axis=None))
+        lines = base.mark_rule(color="#17292b", strokeWidth=2).encode(
+            x=alt.X(f"{low}:Q", axis=None), x2=f"{high}:Q"
+        )
+        chart = bars + lines + labels
+    return chart.properties(height=170).configure_view(stroke=None)
 
 
 def show_comparison(params: dict[str, Any]) -> None:
@@ -329,6 +371,59 @@ def show_comparison_result(rows: list[ComparisonRow]) -> None:
     st.dataframe(table, hide_index=True, width="stretch", column_config=number_columns)
 
 
+def show_evaluation() -> None:
+    """Hasil evaluasi 10 titik api yang sudah dihitung: rata-rata dan interval kepercayaan 95%."""
+    with SUMMARY_PATH.open(newline="", encoding="utf-8") as file:
+        summary = list(csv.DictReader(file))
+    choices = list(dict.fromkeys(row["occupants"] for row in summary))
+    occupants = st.segmented_control(
+        "Jumlah penghuni",
+        choices,
+        default=choices[-1],
+        required=True,
+        format_func=lambda choice: "Semua" if choice == "all" else choice,
+    )
+    chosen = [row for row in summary if row["occupants"] == occupants]
+    st.caption(
+        f"Rata-rata {chosen[0]['runs']} run per strategi. Garis hitam: interval kepercayaan 95%. "
+        "Hijau: strategi usulan. Abu-abu: pembanding."
+    )
+    late = "Orang yang tidak keluar dihitung 600 detik"
+    charts = [
+        ("evacuated_percent", "Orang keluar (%)", ",.1f", "Lebih tinggi lebih baik"),
+        ("total_time", "Waktu evakuasi total (dtk)", ",.0f", late),
+        ("mean_time", "Waktu evakuasi rata-rata (dtk)", ",.1f", late),
+        ("exposure_steps", "Paparan api/asap", ",.0f", "Lebih rendah lebih baik"),
+        ("peak_density", "Kepadatan puncak (0-1)", ",.2f", "Lebih rendah lebih baik"),
+        ("planning_cpu_seconds", "Waktu perencanaan (dtk CPU)", ",.2f", "Lebih rendah lebih baik"),
+    ]
+    columns = st.columns(3) + st.columns(3)
+    for column, (metric, name, number_format, note) in zip(columns, charts):
+        rows = [
+            {
+                "Strategi": row["strategy"],
+                "Rata-rata": float(row["mean"]),
+                "Batas bawah": float(row["ci_low"]),
+                "Batas atas": float(row["ci_high"]),
+            }
+            for row in chosen
+            if row["metric"] == metric
+        ]
+        with column:
+            st.markdown(f"**{name}**  \n{note}")
+            st.altair_chart(
+                comparison_chart(rows, "Rata-rata", number_format, ("Batas bawah", "Batas atas")),
+                width="stretch",
+            )
+            with st.expander("Angka"):
+                st.dataframe(rows, hide_index=True, width="stretch")
+
+    report_path = SUMMARY_PATH.with_name("evaluation_report.md")
+    if report_path.exists():
+        with st.expander("Laporan statistik: target proposal, uji Wilcoxon, dan sensitivitas"):
+            st.markdown(report_path.read_text(encoding="utf-8"))
+
+
 def main() -> None:
     """Menyusun halaman."""
     st.set_page_config(page_title="SafeExit", page_icon=":material/exit_to_app:", layout="wide")
@@ -357,7 +452,10 @@ def main() -> None:
     else:
         message.caption("Hasil di layar sesuai parameter ini.")
 
-    simulation_tab, comparison_tab = st.tabs(["Simulasi", "Perbandingan strategi"])
+    # Tab evaluasi baru muncul setelah ringkasannya ada di results/.
+    has_evaluation = SUMMARY_PATH.exists()
+    names = ["Simulasi", "Perbandingan strategi"] + ["Hasil evaluasi"] * has_evaluation
+    simulation_tab, comparison_tab, *evaluation_tab = st.tabs(names)
     with simulation_tab:
         map_player(
             key="player",
@@ -377,6 +475,9 @@ def main() -> None:
             show_exit_usage(result["building"], result["metrics"])
     with comparison_tab:
         show_comparison(params)
+    if has_evaluation:
+        with evaluation_tab[0]:
+            show_evaluation()
 
 
 main()

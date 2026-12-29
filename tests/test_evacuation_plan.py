@@ -116,3 +116,17 @@ def test_two_floors_count_stair_time() -> None:
     on_stairs = [frame for frame in recorder.frames if frame["on_stairs"]]
     assert on_stairs and all(frame["inside"] == 1 for frame in on_stairs)
     assert recorder.frames[-1]["inside"] == 0
+
+
+def test_evaluation_fire_point_fills_the_panel() -> None:
+    """Memilih titik evaluasi mengisi posisi api; mengubah posisi mengosongkan pilihannya."""
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    app.selectbox(key="fire_preset").select_index(3).run()
+    assert not app.exception
+    point = app.selectbox(key="fire_preset").value
+    cell = (app.selectbox(key="fire_floor").value, app.number_input(key="fire_row").value)
+    assert cell == (point["floor"], point["row"]) == ("gl_lt04", 13)
+
+    app.number_input(key="fire_row").set_value(14).run()
+    assert not app.exception
+    assert app.selectbox(key="fire_preset").value is None

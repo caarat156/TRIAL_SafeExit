@@ -224,6 +224,7 @@ __marimo__/
 
 # SafeExit — berkas hasil eksperimen, cache rasterisasi, dan file OS
 results/*.csv
+!results/evaluation_*.csv
 results/*.json
 data/backgrounds/*.png
 .DS_Store

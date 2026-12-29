@@ -11,14 +11,26 @@ from safeexit.models import Coord
 
 
 def astar_search(
-    graph: Graph, start: Coord, goals: list[Coord], cost: Callable[[Coord, Coord], float]
+    graph: Graph,
+    start: Coord,
+    goals: list[Coord],
+    cost: Callable[[Coord, Coord], float],
+    known_h: dict[Coord, float] | None = None,
 ) -> tuple[list[Coord], float]:
-    """Mengembalikan (jalur, biaya) ke tujuan termurah, atau ([], tak hingga) jika buntu."""
+    """Mengembalikan (jalur, biaya) ke tujuan termurah, atau ([], tak hingga) jika buntu.
+
+    `known_h` menyimpan nilai heuristik antarpencarian dengan tujuan yang sama. Hasilnya tidak
+    berubah; hanya hitungan jarak oktil yang sama tidak diulang.
+    """
+    if known_h is None:
+        known_h = {}
 
     def heuristic(cell: Coord) -> float:
         # Admissible: penalti api, asap, dan kepadatan tidak pernah negatif, dan biaya tangga
         # tidak pernah lebih kecil dari jarak oktil kedua ujungnya (diperiksa di stair_steps).
-        return min(octile_distance(cell, goal) for goal in goals)
+        if cell not in known_h:
+            known_h[cell] = min(octile_distance(cell, goal) for goal in goals)
+        return known_h[cell]
 
     g = {start: 0.0}
     parent: dict[Coord, Coord] = {}

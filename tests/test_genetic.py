@@ -1,35 +1,55 @@
 """Unit test model aliran pintu dan algoritma genetika."""
 
 import itertools
-import math
 import random
 
 import pytest
 
-from safeexit.algorithms.flow_model import estimate_evacuation
+from safeexit.algorithms.flow_model import Trip, estimate_evacuation
 from safeexit.algorithms.genetic import crossover, mutate, optimize_exit_assignment, tournament
+
+LIMIT = 600
+
+
+def trip(door: str, time: int) -> Trip:
+    """Perjalanan tanpa penalti api yang hanya melewati satu pintu."""
+    return Trip(time, 0.0, ((time, door),))
 
 
 def test_flow_model_queues_at_the_door() -> None:
-    """Kapasitas 0,5 orang/detik: tiga orang tiba di detik 4 keluar di detik 4, 6, dan 8."""
-    result = estimate_evacuation([[[4.0, 4.0, 4.0]]], [0], [0.5], 600)
-    assert result.mean_time == pytest.approx(6)
-    assert result.group_times == [8]
+    """Tiga orang tiba di detik 4, pintu melayani 1 orang per 2 detik: keluar di 4, 6, 8."""
+    trips = [[[trip("a", 4)] * 3]]
+    assert estimate_evacuation(trips, [0], {"a": 2.0}, LIMIT) == pytest.approx(6)
 
 
-def test_flow_model_merges_groups_that_share_a_door() -> None:
-    arrivals = [[[1.0], [5.0]], [[1.0], [2.0]]]
-    shared = estimate_evacuation(arrivals, [0, 0], [0.5, 0.5], 600)
-    split = estimate_evacuation(arrivals, [0, 1], [0.5, 0.5], 600)
-    assert sorted(shared.group_times) == [1, 3]
-    assert split.group_times == [1, 2]
+def test_flow_model_depends_on_the_assignment() -> None:
+    trips = [[[trip("a", 1)], [trip("b", 5)]], [[trip("a", 1)], [trip("b", 2)]]]
+    service = {"a": 2.0, "b": 2.0}
+    assert estimate_evacuation(trips, [0, 0], service, LIMIT) == pytest.approx((1 + 3) / 2)
+    assert estimate_evacuation(trips, [0, 1], service, LIMIT) == pytest.approx((1 + 2) / 2)
 
 
-def test_flow_model_penalizes_unreachable_door() -> None:
-    """Orang tanpa jalur dihitung selama batas waktu dan tidak ikut mengantre."""
-    result = estimate_evacuation([[[math.inf, 3.0]]], [0], [0.5], 600)
-    assert result.mean_time == pytest.approx((600 + 3) / 2)
-    assert result.group_times == [600]
+def test_flow_model_delay_at_a_room_door_carries_over_to_the_exit() -> None:
+    """Orang kedua tertahan 2 detik di pintu ruangan, lalu tiba di EXIT saat EXIT sudah kosong."""
+    person = Trip(5, 0.0, ((1, "room"), (5, "exit")))
+    result = estimate_evacuation([[[person, person]]], [0], {"room": 2.0, "exit": 2.0}, LIMIT)
+    assert result == pytest.approx((5 + 7) / 2)
+
+
+def test_flow_model_serves_whoever_reaches_each_door_first() -> None:
+    """Orang yang jauh dari EXIT tidak boleh menahan orang yang tiba di EXIT lebih dulu."""
+    far = Trip(50, 0.0, ((1, "room"), (50, "exit")))
+    near = Trip(3, 0.0, ((3, "exit"),))
+    result = estimate_evacuation([[[far, near]]], [0], {"room": 2.0, "exit": 2.0}, LIMIT)
+    assert result == pytest.approx((50 + 3) / 2)
+
+
+def test_flow_model_adds_fire_penalty_and_counts_trapped_people() -> None:
+    smoky = Trip(3, 10.0, ((3, "a"),))
+    assert estimate_evacuation([[[smoky]]], [0], {"a": 2.0}, LIMIT) == pytest.approx(13)
+    assert estimate_evacuation([[[smoky, None]]], [0], {"a": 2.0}, LIMIT) == pytest.approx(
+        (13 + LIMIT) / 2
+    )
 
 
 def test_one_point_crossover_keeps_every_gene_position() -> None:
@@ -64,20 +84,25 @@ def test_tournament_returns_the_fittest_contestant() -> None:
 def test_ga_finds_the_best_assignment_on_small_problem(seed: int) -> None:
     """5 kelompok x 3 pintu = 243 kemungkinan, cukup kecil untuk dicek semuanya."""
     rng = random.Random(seed)
-    arrivals = [
-        [[rng.uniform(1, 30) for _ in range(6)] for _ in range(3)] for _ in range(5)
+    trips = [
+        [[trip(door, rng.randint(1, 30)) for _ in range(6)] for door in "abc"] for _ in range(5)
     ]
-    capacities = [0.5, 0.5, 1.0]
+    service = {"a": 2.0, "b": 2.0, "c": 1.0}
     best = min(
-        estimate_evacuation(arrivals, list(choice), capacities, 600).mean_time
+        estimate_evacuation(trips, list(choice), service, LIMIT)
         for choice in itertools.product(range(3), repeat=5)
     )
-    assignment, estimate = optimize_exit_assignment(arrivals, capacities, 600, random.Random(seed))
-    assert estimate.mean_time == pytest.approx(best)
-    assert estimate == estimate_evacuation(arrivals, assignment, capacities, 600)
+    assignment = optimize_exit_assignment(trips, [0] * 5, service, LIMIT, random.Random(seed))
+    assert estimate_evacuation(trips, assignment, service, LIMIT) == pytest.approx(best)
 
 
-def test_ga_is_reproducible() -> None:
-    arrivals = [[[float(g + d)] * 4 for d in range(4)] for g in range(8)]
-    runs = [optimize_exit_assignment(arrivals, [0.5] * 4, 600, random.Random(7)) for _ in range(2)]
+def test_ga_is_reproducible_and_never_worse_than_nearest_doors() -> None:
+    trips = [[[trip(door, g + d)] * 4 for d, door in enumerate("abcd")] for g in range(8)]
+    service = dict.fromkeys("abcd", 2.0)
+    runs = [
+        optimize_exit_assignment(trips, [0] * 8, service, LIMIT, random.Random(7)) for _ in range(2)
+    ]
     assert runs[0] == runs[1]
+    assert estimate_evacuation(trips, runs[0], service, LIMIT) < estimate_evacuation(
+        trips, [0] * 8, service, LIMIT
+    )

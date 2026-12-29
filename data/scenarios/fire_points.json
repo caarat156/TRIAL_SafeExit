@@ -1,12 +1,16 @@
 {
   "schema_version": "1.0",
-  "description": "10 titik api evaluasi tetap (sama untuk semua seed). Koordinat sel diisi setelah digitalisasi 4 lantai MVP selesai pada Fase 1 agar tidak mengarang koordinat sebelum grid tersedia.",
-  "target_count": 10,
-  "planned_categories": [
-    "koridor dekat tangga",
-    "dalam ruangan",
-    "dekat pintu keluar utama",
-    "sudut jauh"
-  ],
-  "points": []
+  "description": "10 titik api evaluasi tetap (sama untuk semua seed). Lima per gedung; row dan col adalah indeks sel di data/maps/. Titik dipilih dari sumber api yang masuk akal dan empat kategori A15.",
+  "points": [
+    {"id": "F01", "building": "main_building", "floor": "gl_lt01", "row": 15, "col": 60, "category": "koridor dekat tangga", "name": "Koridor lobi di depan tangga tengah"},
+    {"id": "F02", "building": "main_building", "floor": "gl_lt01", "row": 9, "col": 77, "category": "dalam ruangan", "name": "CBZ Hot Kitchen (105)"},
+    {"id": "F03", "building": "main_building", "floor": "gl_lt01", "row": 22, "col": 53, "category": "dekat pintu keluar utama", "name": "Lobi dekat entrance utama ke plaza"},
+    {"id": "F04", "building": "main_building", "floor": "gl_lt04", "row": 13, "col": 4, "category": "koridor dekat tangga", "name": "Koridor utama di depan tangga barat"},
+    {"id": "F05", "building": "main_building", "floor": "gl_lt04", "row": 56, "col": 44, "category": "sudut jauh", "name": "Lab. HTB (404-405A) di ujung sayap selatan"},
+    {"id": "F06", "building": "uc_tower", "floor": "gb_lt01", "row": 47, "col": 43, "category": "dekat pintu keluar utama", "name": "Corepreneur dekat pintu ke teras timur"},
+    {"id": "F07", "building": "uc_tower", "floor": "gb_lt01", "row": 22, "col": 20, "category": "dalam ruangan", "name": "Panel Room"},
+    {"id": "F08", "building": "uc_tower", "floor": "gb_lt14", "row": 16, "col": 37, "category": "koridor dekat tangga", "name": "Koridor di depan tangga kebakaran timur"},
+    {"id": "F09", "building": "uc_tower", "floor": "gb_lt14", "row": 13, "col": 10, "category": "dalam ruangan", "name": "Pantry (1430)"},
+    {"id": "F10", "building": "uc_tower", "floor": "gb_lt14", "row": 39, "col": 13, "category": "sudut jauh", "name": "Ruang 1437 di ujung selatan"}
+  ]
 }
