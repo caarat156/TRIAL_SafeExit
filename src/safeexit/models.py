@@ -16,15 +16,6 @@ Coord = tuple[str, int, int]
 # # ASUMSI: Simpul tujuan buatan (virtual super-goal) untuk strategi P1.
 SUPER_GOAL: Coord = ("__SUPER_GOAL__", -1, -1)
 
-# # ASUMSI: Selisih nomor lantai (floor_span) untuk stair core bridge MVP.
-# Biaya langkah tangga = 2 * floor_span.
-DEFAULT_FLOOR_SPANS: dict[tuple[str, str], int] = {
-    ("gl_lt01", "gl_lt04"): 3,
-    ("gl_lt04", "gl_lt01"): 3,
-    ("gb_lt01", "gb_lt14"): 13,
-    ("gb_lt14", "gb_lt01"): 13,
-}
-
 
 class CellType(str, Enum):
     """Enam jenis sel valid pada grid denah SafeExit."""
@@ -177,7 +168,7 @@ class SimConfig:
     max_ticks: int = 600
     p_fire: float = 0.10
     door_fire_factor: float = 0.5
-    burn_ticks: int = 30
+    burn_ticks: int = 120
     smoke_radius: int = 2
     smoke_penalty: float = 5.0
     alpha: float = 1.0

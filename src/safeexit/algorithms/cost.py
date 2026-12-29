@@ -7,6 +7,7 @@ import math
 from safeexit.models import SUPER_GOAL, Building, Coord, SimConfig
 from safeexit.validator import walkable_neighbors
 
+DIAGONAL = math.sqrt(2)
 Graph = dict[Coord, list[Coord]]
 # (sel tangga asal, sel tangga tujuan di lantai lain) -> lama turun atau naik dalam tick.
 StairSteps = dict[tuple[Coord, Coord], int]
@@ -39,13 +40,10 @@ def stair_steps(building: Building) -> StairSteps:
             # D* Lite mencari mundur, jadi setiap sisi graf harus bisa dilewati dua arah.
             if link.direction != "both":
                 raise ValueError(f"Tangga {here} harus dua arah (A8).")
-            # Heuristik oktil mengabaikan lantai. Ia hanya tetap admissible jika biaya
-            # tangga tidak lebih kecil dari jarak oktil antara kedua ujungnya.
-            if link.cost_ticks < octile_distance(here, there):
-                raise ValueError(
-                    f"Tangga {here} ke {there}: {link.cost_ticks} langkah lebih pendek dari "
-                    "jarak posisinya di denah, sehingga heuristik A* tidak berlaku."
-                )
+            if link.cost_ticks < 1 or here[0] == there[0]:
+                raise ValueError(f"Tangga {here} harus menuju lantai lain dengan biaya positif.")
+            if (here, there) in steps and steps[here, there] != link.cost_ticks:
+                raise ValueError(f"Biaya tangga {here} dan {there} tidak simetris.")
             steps[here, there] = steps[there, here] = link.cost_ticks
     return steps
 
@@ -85,14 +83,14 @@ def cells_within(graph: Graph, start: Coord, radius: int) -> set[Coord]:
 def octile_distance(u: Coord, v: Coord) -> float:
     """Jarak pada grid kosong: lurus berbiaya 1, diagonal akar 2. Ke SUPER_GOAL dianggap 0.
 
-    Nomor lantai diabaikan; syarat agar tetap admissible dijaga oleh stair_steps.
+    Gunakan untuk geometri satu lantai. Titik asal grid bisa berbeda antarlantai.
     """
     if u == SUPER_GOAL or v == SUPER_GOAL:
         return 0.0
     row_gap = abs(u[1] - v[1])
     col_gap = abs(u[2] - v[2])
     shorter, longer = min(row_gap, col_gap), max(row_gap, col_gap)
-    return (longer - shorter) + math.sqrt(2) * shorter
+    return (longer - shorter) + DIAGONAL * shorter
 
 
 class RiskCost:
@@ -109,8 +107,12 @@ class RiskCost:
 
     def distance(self, u: Coord, v: Coord) -> float:
         """d(u, v): jarak di lantai yang sama, atau 2 langkah per lantai lewat tangga."""
-        if (u, v) in self.stairs:
-            return self.stairs[u, v]
+        if u[0] != v[0]:
+            return 0.0 if u == SUPER_GOAL or v == SUPER_GOAL else self.stairs[u, v]
+        # Pencarian rute hampir selalu menanyakan sel yang bersebelahan.
+        dr, dc = abs(u[1] - v[1]), abs(u[2] - v[2])
+        if dr <= 1 and dc <= 1:
+            return DIAGONAL if dr and dc else float(dr + dc)
         return octile_distance(u, v)
 
     def update(self, fire: set[Coord], smoke: set[Coord], density: dict[Coord, float]) -> set[Coord]:

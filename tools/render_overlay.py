@@ -49,7 +49,7 @@ ROOM_PALETTE: list[tuple[int, int, int, int]] = [
     (6, 182, 212, 72),    # Cyan
 ]
 
-DEFAULT_FLOORS: list[str] = ["gl_lt01", "gl_lt04", "gb_lt01", "gb_lt14"]
+DEFAULT_FLOORS = sorted(path.stem for path in MAPS_DIR.glob("*.json"))
 
 
 def color_for_room(room_id: str) -> tuple[int, int, int, int]:
@@ -107,7 +107,17 @@ def render_overlay(json_path: Path, output_path: Path) -> Path:
     floor_data = json.loads(json_path.read_text(encoding="utf-8"))
     bg_path = PROJECT_ROOT / floor_data["source"]["background_image"]
     if not bg_path.exists():
-        raise FileNotFoundError(f"Gambar latar tidak ditemukan: {bg_path}")
+        # Bentuk cache dari kalibrasi yang sudah ada. Tidak menulis ulang grid.
+        from convert_floorplan import render_pdf_to_image
+
+        calibration = floor_data["source"]["scale_calibration"]
+        raw = (PROJECT_ROOT / floor_data["source"]["raw_file"]).resolve()
+        if not raw.is_relative_to(PROJECT_ROOT / "data" / "raw") or bg_path.resolve().parent != BG_DIR:
+            raise ValueError("Lokasi berkas denah di luar folder data.")
+        source = render_pdf_to_image(raw, calibration["dpi"]) if raw.suffix == ".pdf" else Image.open(raw)
+        with source:
+            bg_path.parent.mkdir(parents=True, exist_ok=True)
+            source.crop(calibration["crop_box"]).save(bg_path)
 
     base = Image.open(bg_path).convert("RGBA")
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
@@ -167,6 +177,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--floors",
         nargs="+",
+        choices=DEFAULT_FLOORS,
         default=DEFAULT_FLOORS,
         help="Daftar floor_id yang akan dirender overlay-nya.",
     )

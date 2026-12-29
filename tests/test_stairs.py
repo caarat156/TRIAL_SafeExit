@@ -6,7 +6,7 @@ from dataclasses import replace
 import pytest
 
 from grid_helper import make_two_floor_building
-from safeexit.algorithms.astar import astar_search
+from safeexit.algorithms.astar import astar_search, multifloor_octile
 from safeexit.algorithms.cost import (
     RiskCost,
     add_stairs,
@@ -93,9 +93,45 @@ def test_b3_never_climbs_from_a_floor_with_exits() -> None:
     assert moves == {("f1", 0, 1)}
 
 
-def test_stairs_that_break_the_heuristic_are_rejected() -> None:
-    with pytest.raises(ValueError, match="heuristik"):
-        stair_steps(make_two_floor_building(["S......"], ["......S"], [(0, 0, 0, 6)], cost_ticks=5))
+def test_b3_descends_at_every_intermediate_landing() -> None:
+    building = load_building_floors("uc_tower")
+    graph = add_stairs(build_neighbors(building), stair_steps(building))
+    b3 = STRATEGIES["B3"](building, graph, NO_SPREAD)
+    landings = {
+        cell: neighbor for cell, neighbor in stair_steps(building)
+        if building.floors[neighbor[0]].elevation < building.floors[cell[0]].elevation
+    }
+    positions = dict(enumerate(landings))
+    assert b3.choose_moves(positions, set(), set(), {}) == dict(enumerate(landings.values()))
+
+
+def test_different_grid_origins_preserve_optimal_cost() -> None:
+    # Titik nol denah berbeda. Tangga dua detik bisa menghubungkan kolom 0 dan 30.
+    building = make_two_floor_building(
+        ["S" + "." * 29 + "S"], ["S" + "." * 28 + "ES"],
+        [(0, 0, 0, 30), (0, 30, 0, 0)], cost_ticks=2,
+    )
+    stairs = stair_steps(building)
+    graph = add_stairs(build_neighbors(building), stairs)
+    starts, exits = [("f2", 0, c) for c in (0, 4, 25, 30)], building.get_exits()
+    cost = RiskCost(SimConfig(), stairs)
+    planner = DStarLitePlanner(add_super_goal(graph, exits), starts[0], SUPER_GOAL, cost)
+    known_h = {}
+    for fire in (set(), {("f1", 0, 30)}, set()):
+        planner.update_changed_cells(cost.update(fire, set(), {}))
+        for start in starts:
+            expected = dijkstra_cost(graph, start, exits, cost)
+            assert astar_search(graph, start, exits, cost, known_h)[1] == pytest.approx(expected)
+            assert planner.cost_from(start) == pytest.approx(expected)
+
+
+def test_invalid_stairs_are_rejected() -> None:
+    with pytest.raises(ValueError, match="positif"):
+        stair_steps(make_two_floor_building(["S"], ["S"], [(0, 0, 0, 0)], cost_ticks=0))
+    asymmetric = make_two_floor_building(["S"], ["S"], [(0, 0, 0, 0)])
+    asymmetric.floors["f2"].stairs_links[0].cost_ticks = 8
+    with pytest.raises(ValueError, match="simetris"):
+        stair_steps(asymmetric)
     one_way = make_two_floor_building(["S"], ["S"], [(0, 0, 0, 0)])
     one_way.floors["f2"].stairs_links[0].direction = "down"
     with pytest.raises(ValueError, match="dua arah"):
@@ -176,3 +212,18 @@ def test_real_building_is_evacuated_by_stairs(
     assert upstairs and (name == "B3" or upstairs <= left)
     again = run_simulation(building, name, config, fire)
     assert replace(result, planning_cpu_seconds=0) == replace(again, planning_cpu_seconds=0)
+
+
+@pytest.mark.parametrize("building_id", ["main_building", "uc_tower"])
+def test_multifloor_heuristic_is_consistent_on_real_maps(building_id: str) -> None:
+    building = load_building_floors(building_id)
+    exits = building.get_exits()
+    stairs = stair_steps(building)
+    graph = add_stairs(build_neighbors(building), stairs)
+    cost = RiskCost(SimConfig(), stairs)
+    h = multifloor_octile(graph, exits, stairs)
+    assert all(h[goal] == 0.0 for goal in exits)
+    for u, neighbors in graph.items():
+        assert 0 <= h[u] < float("inf")
+        for v in neighbors:
+            assert h[u] <= cost(u, v) + h[v] + 1e-9

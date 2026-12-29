@@ -14,7 +14,7 @@ class B2Strategy:
         self.graph = graph
         self.exits = building.get_exits()
         self.cost = RiskCost(config, stair_steps(building))
-        # Jarak oktil tidak bergantung pada api, jadi menyimpannya bukan perencanaan inkremental.
+        # Jarak dasar tidak bergantung pada api, jadi menyimpannya bukan perencanaan inkremental.
         self.known_h: dict[Coord, float] = {}
         self.paths: dict[int, list[Coord]] = {}
 

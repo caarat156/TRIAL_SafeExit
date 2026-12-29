@@ -63,7 +63,7 @@ class Perception:
     def _remember(
         self, seen: dict[Coord, int], tick: int, visible: set[Coord], actual: set[Coord]
     ) -> None:
-        """Sel terlihat mengikuti kenyataan; sel tak terlihat dilupakan setelah api pasti padam."""
+        """Sel terlihat mengikuti kenyataan. Di luar pandangan, ingatan bertahan burn_ticks."""
         for cell in list(seen):
             if cell in visible or tick - seen[cell] > self.config.burn_ticks:
                 del seen[cell]

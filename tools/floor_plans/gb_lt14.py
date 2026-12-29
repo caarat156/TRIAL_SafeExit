@@ -99,7 +99,7 @@ ASSUMPTIONS: list[str] = [
     "# ASUMSI: Pintu toilet difabel dipindah dari sisi selatan ke sisi timur (selisih < 2 m) agar lobby toilet tetap selebar 2 sel.",
     "# ASUMSI: Janitor, lift, dan shaft ditandai VOID.",
     "# ASUMSI: Sekat meja kerja di 1431, bilik toilet, dan perabot lain tidak dimodelkan sebagai penghalang.",
-    "# ASUMSI: Lantai parkir GB Lt 2-12 tidak didigitalkan; penghubung GB Lt 14 <-> Lt 1 hanya lewat inti tangga dengan floor_span = 13 (cost_ticks = 26).",
+    "# ASUMSI: Lantai di bawah GB 14 adalah GB 12 (beda elevasi 4 m).",
     "# ASUMSI: EXIT hanya berada di lantai dasar (gb_lt01).",
     "# ASUMSI: Detektor api & asap aktif di semua ruangan dan koridor.",
 ]

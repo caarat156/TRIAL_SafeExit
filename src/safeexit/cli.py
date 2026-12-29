@@ -24,6 +24,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--occupants", type=int, default=defaults.occupants)
     parser.add_argument("--seed", type=int, default=defaults.seed)
     parser.add_argument("--p-fire", type=float, default=defaults.p_fire)
+    parser.add_argument("--burn-ticks", type=int, default=defaults.burn_ticks, help="Lama bakar dasar dalam detik.")
     parser.add_argument("--alpha", type=float, default=defaults.alpha)
     parser.add_argument("--beta", type=float, default=defaults.beta)
     args = parser.parse_args()
@@ -31,6 +32,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--occupants minimal 1")
     if not 0 <= args.p_fire <= 1:
         parser.error("--p-fire harus antara 0 dan 1")
+    if args.burn_ticks < 1:
+        parser.error("--burn-ticks minimal 1")
     if args.alpha < 0 or args.beta < 0:
         parser.error("--alpha dan --beta tidak boleh negatif")
     return args
@@ -61,7 +64,8 @@ def main() -> None:
     """Memuat lantai, menjalankan simulasi, dan mencetak hasil."""
     args = parse_args()
     config = SimConfig(
-        occupants=args.occupants, seed=args.seed, p_fire=args.p_fire, alpha=args.alpha, beta=args.beta
+        occupants=args.occupants, seed=args.seed, p_fire=args.p_fire,
+        burn_ticks=args.burn_ticks, alpha=args.alpha, beta=args.beta,
     )
     try:
         if args.building:

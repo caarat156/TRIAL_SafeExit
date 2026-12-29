@@ -40,6 +40,9 @@ function createPlayer(root) {
   let fireCell = ""; // titik api terakhir, untuk tahu kapan ia berpindah
   let time = 0; // indeks frame, boleh pecahan saat diputar
   let playing = false;
+  let lastBurn = new Map();
+  let previousIndex = -1;
+  let previousFloor = null;
   let lastPaint = 0;
   let request = 0;
 
@@ -55,7 +58,9 @@ function createPlayer(root) {
     const newFireCell = data.fire_point.join();
     if (isNewBuilding || newFireCell !== fireCell) showFloor(data.fire_point[0]);
     fireCell = newFireCell;
-    if (isNewRun) {
+    previousIndex = -1;
+    if (isNewRun || isNewBuilding) {
+      lastBurn = indexFire(frames());
       time = 0;
       slider.max = lastIndex();
       setPlaying(frames().length > 0);
@@ -65,10 +70,13 @@ function createPlayer(root) {
   }
 
   function buildFloorBar() {
-    floorBar.replaceChildren(...data.floors.map(({ floor_id }) => {
+    floorBar.replaceChildren(...data.floors.map(({ floor_id, name }) => {
       const item = document.createElement("button");
       item.type = "button";
       item.dataset.floor = floor_id;
+      const title = document.createElement("span");
+      title.textContent = name.replace(/^Lantai /, "").split(" ")[0];
+      item.append(title, document.createElement("small"));
       item.onclick = () => {
         showFloor(floor_id);
         paint();
@@ -119,31 +127,68 @@ function createPlayer(root) {
     ctx.clearRect(view.col, view.row, view.cols, view.rows);
 
     // Mulai di sini 1 satuan gambar = 1 sel, dengan x = kolom dan y = baris.
-    drawCells(ctx, floor.cells);
     const index = Math.floor(time);
     const frame = frames()[index];
+    if (view.gap) {
+      // Lewati hanya deretan VOID di antara sayap dan tangga luar. Koordinat
+      // simulasi tetap utuh, termasuk titik api dan orang di bordes selatan.
+      const { start, skip } = view.gap;
+      for (const [row, end, offset] of [[view.row, start, 0], [start + 3, view.row + view.rows, skip]]) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(view.col, row, view.cols, end - row);
+        ctx.clip();
+        ctx.translate(0, -offset);
+        drawFloor(ctx, frame, index);
+        ctx.restore();
+      }
+      ctx.font = "1.25px Barlow, sans-serif";
+      ctx.fillStyle = "#465b5d";
+      ctx.textAlign = "center";
+      ctx.fillText(`⋯   ${skip} baris kosong disingkat   ⋯`, view.col + view.cols / 2, start + 1.9);
+    } else {
+      drawFloor(ctx, frame, index);
+    }
+    if (previousIndex !== index || previousFloor !== floor) {
+      showStatus(frame);
+      previousIndex = index;
+      previousFloor = floor;
+    }
+  }
+
+  function drawFloor(ctx, frame, index) {
+    drawCells(ctx, floor.cells);
     if (frame) {
       const now = frame.floors[floor.floor_id];
       const next = smoothMotion ? frames()[index + 1]?.floors[floor.floor_id] : null;
-      fillCells(ctx, now.smoke, "rgba(90, 99, 102, 0.45)");
+      drawScars(ctx, lastBurn.get(floor.floor_id), index);
+      drawSmoke(ctx, now.smoke);
       drawRoutes(ctx, now.routes);
-      fillCells(ctx, now.fire, "#d6361f");
+      drawFlames(ctx, now.fire, smoothMotion ? time : index);
       drawPeople(ctx, now, next, time - index);
     }
     drawRoomLabels(ctx, floor.labels);
-    if (data.fire_point[0] === floor.floor_id) drawFireMarker(ctx, data.fire_point);
-    showStatus(frame);
+    if (data.fire_point[0] === floor.floor_id && (!frame || index === 0)) drawFireMarker(ctx, data.fire_point);
   }
 
   function showStatus(frame) {
     find(".clock").textContent = `Detik ${frame ? frame.tick : 0}`;
     find(".count").textContent = frame ? `${data.occupants - frame.inside} dari ${data.occupants} orang sudah keluar` : "";
     find(".stairs").textContent = frame?.on_stairs ? `${frame.on_stairs} orang di dalam tangga` : "";
-    for (const item of floorBar.children) {
-      const { name } = data.floors.find(({ floor_id }) => floor_id === item.dataset.floor);
-      const people = frame ? `: ${frame.floors[item.dataset.floor].people.length} orang` : "";
-      item.textContent = name + people;
-      item.setAttribute("aria-pressed", item.dataset.floor === floor.floor_id);
+    const selected = frame?.floors[floor.floor_id];
+    find(".current-floor").textContent = floor.name + (selected ? ` · ${selected.people.length} orang` : "");
+    const ignition = data.floors.find((f) => f.floor_id === data.fire_point[0]);
+    find(".fire-floor").textContent = `Titik api di ${ignition.name}`;
+    find(".fire-count").textContent = selected ? `${selected.fire.length} sel api aktif di lantai ini` : "";
+    for (const [i, item] of Array.from(floorBar.children).entries()) {
+      const { name, floor_id } = data.floors[i];
+      const count = frame?.floors[floor_id].people.length;
+      const label = frame ? `${name}, ${count} orang` : name;
+      item.lastElementChild.textContent = count ?? "";
+      item.dataset.ignition = floor_id === ignition.floor_id;
+      item.title = label;
+      item.setAttribute("aria-label", label);
+      item.setAttribute("aria-pressed", floor_id === floor.floor_id);
     }
     slider.value = Math.floor(time);
   }
@@ -151,7 +196,8 @@ function createPlayer(root) {
   function cellAt(event) {
     const box = canvas.getBoundingClientRect();
     const size = box.width / view.cols;
-    const row = Math.floor((event.clientY - box.top) / size) + view.row;
+    let row = Math.floor((event.clientY - box.top) / size) + view.row;
+    if (view.gap && row >= view.gap.start + 3) row += view.gap.skip;
     const col = Math.floor((event.clientX - box.left) / size) + view.col;
     const type = floor.cells[row]?.[col];
     return type && type !== "VOID" ? { row, col, type } : null;
@@ -203,9 +249,16 @@ function findBuildingArea(cells) {
     left = Math.min(left, c);
     right = Math.max(right, c);
   }));
+  let gap = null;
+  let last = top;
+  for (let row = top + 1; row <= bottom; row++) {
+    if (cells[row].every((cell) => cell === "VOID")) continue;
+    if (row - last > 12) gap = { start: last + 1, skip: row - last - 4 };
+    last = row;
+  }
   return {
-    row: top - MARGIN, col: left - MARGIN,
-    rows: bottom - top + 1 + 2 * MARGIN, cols: right - left + 1 + 2 * MARGIN,
+    row: top - MARGIN, col: left - MARGIN, gap,
+    rows: bottom - top + 1 + 2 * MARGIN - (gap?.skip ?? 0), cols: right - left + 1 + 2 * MARGIN,
   };
 }
 
@@ -217,9 +270,81 @@ function drawCells(ctx, cells) {
   }));
 }
 
-function fillCells(ctx, cells, color) {
+// Setiap sel hanya bisa terbakar sekali. Waktu terakhir disimpan agar slider
+// bisa mundur tanpa menggambar bekas api yang belum terjadi.
+function indexFire(frames) {
+  const byFloor = new Map();
+  frames.forEach(({ floors }, index) => {
+    for (const [id, view] of Object.entries(floors)) {
+      if (!view.fire.length) continue;
+      if (!byFloor.has(id)) byFloor.set(id, new Map());
+      const cells = byFloor.get(id);
+      for (const [r, c] of view.fire) cells.set(r + "," + c, { r, c, index });
+    }
+  });
+  return byFloor;
+}
+
+function drawScars(ctx, cells, index) {
+  if (!cells) return;
+  ctx.fillStyle = "rgba(134, 83, 45, 0.45)";
+  for (const cell of cells.values()) {
+    if (cell.index < index) ctx.fillRect(cell.c, cell.r, 1, 1);
+  }
+}
+
+// Batasi tekstur ke sel simulasi, termasuk saat berdampingan dengan dinding.
+function clipCells(ctx, cells, color) {
+  ctx.beginPath();
+  for (const [r, c] of cells) ctx.rect(c, r, 1, 1);
   ctx.fillStyle = color;
-  for (const [r, c] of cells) ctx.fillRect(c, r, 1.03, 1.03);
+  ctx.fill();
+  ctx.clip();
+}
+
+function drawSmoke(ctx, cells) {
+  if (!cells.length) return;
+  ctx.save();
+  clipCells(ctx, cells, "rgba(80, 91, 95, 0.32)");
+  ctx.fillStyle = "rgba(58, 70, 75, 0.11)";
+  for (const [r, c] of cells) {
+    const phase = Math.sin(r * 17 + c * 41) * 57;
+    ctx.beginPath();
+    ctx.arc(c + 0.5 + 0.4 * Math.sin(phase), r + 0.5, 0.55 + 0.38 * Math.cos(phase), 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFlames(ctx, cells, time) {
+  if (!cells.length) return;
+  ctx.save();
+  clipCells(ctx, cells, "#ce321c");
+  // Fase animasi tiap sel tetap sehingga hasil saat slider digeser bisa diulang.
+  for (const [r, c] of cells) {
+    const phase = Math.sin(r * 13 + c * 47) * 97;
+    const lean = 0.22 * Math.sin(time * 1.7 + phase);
+    const heat = Math.sin(phase * 1.4 + time * 1.2);
+    const x = c + 0.5 + Math.cos(phase) * 0.3;
+    const y = r + 0.8 + Math.sin(phase) * 0.3;
+    const height = 0.87 + heat * 0.39;
+    ctx.fillStyle = "rgba(255, 110, 16, 0.49)";
+    ctx.beginPath();
+    ctx.ellipse(x, y - 0.25, 0.68 + lean, height, lean, 0, 2 * Math.PI);
+    ctx.fill();
+    if (heat < 0.05 && cells.length > 5) continue;
+    ctx.fillStyle = "#ff9c25";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - 0.70, y, x - 0.23, y - 0.48, x + lean, y - height);
+    ctx.bezierCurveTo(x + 0.18, y - 0.39, x + 0.72, y - 0.16, x, y);
+    ctx.fill();
+    ctx.fillStyle = "#ffe485";
+    ctx.beginPath();
+    ctx.arc(x, y - 0.23, 0.12 + 0.08 * heat, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawRoutes(ctx, routes) {
@@ -252,9 +377,9 @@ function drawRoomLabels(ctx, labels) {
   ctx.lineWidth = 0.4;
   ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
   ctx.fillStyle = "#17292b";
-  for (const [text, r, c] of labels) {
-    ctx.strokeText(text, c + 0.5, r + 0.5);
-    ctx.fillText(text, c + 0.5, r + 0.5);
+  for (const [text, r, c, width] of labels) {
+    ctx.strokeText(text, c + 0.5, r + 0.5, width);
+    ctx.fillText(text, c + 0.5, r + 0.5, width);
   }
 }
 

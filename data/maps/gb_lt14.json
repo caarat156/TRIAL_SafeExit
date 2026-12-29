@@ -5284,26 +5284,50 @@
     {
       "from_row": 21,
       "from_col": 6,
-      "to_floor": "gb_lt01",
-      "to_row": 44,
-      "to_col": 13,
+      "to_floor": "gb_lt12",
+      "to_row": 21,
+      "to_col": 6,
       "stair_group_id": "uc_tower_stair_w",
       "direction": "both",
-      "floor_span": 13,
-      "cost_ticks": 26,
-      "is_stair_core_bridge": true
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
     },
     {
       "from_row": 16,
       "from_col": 39,
-      "to_floor": "gb_lt01",
-      "to_row": 32,
-      "to_col": 47,
+      "to_floor": "gb_lt12",
+      "to_row": 16,
+      "to_col": 39,
       "stair_group_id": "uc_tower_stair_e",
       "direction": "both",
-      "floor_span": 13,
-      "cost_ticks": 26,
-      "is_stair_core_bridge": true
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 21,
+      "from_col": 6,
+      "to_floor": "gb_lt15",
+      "to_row": 21,
+      "to_col": 6,
+      "stair_group_id": "uc_tower_stair_w",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 16,
+      "from_col": 39,
+      "to_floor": "gb_lt15",
+      "to_row": 16,
+      "to_col": 39,
+      "stair_group_id": "uc_tower_stair_e",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
     }
   ],
   "assumptions": [
@@ -5314,7 +5338,7 @@
     "# ASUMSI: Pintu toilet difabel dipindah dari sisi selatan ke sisi timur (selisih < 2 m) agar lobby toilet tetap selebar 2 sel.",
     "# ASUMSI: Janitor, lift, dan shaft ditandai VOID.",
     "# ASUMSI: Sekat meja kerja di 1431, bilik toilet, dan perabot lain tidak dimodelkan sebagai penghalang.",
-    "# ASUMSI: Lantai parkir GB Lt 2-12 tidak didigitalkan; penghubung GB Lt 14 <-> Lt 1 hanya lewat inti tangga dengan floor_span = 13 (cost_ticks = 26).",
+    "# ASUMSI: Lantai di bawah GB 14 adalah GB 12 (beda elevasi 4 m).",
     "# ASUMSI: EXIT hanya berada di lantai dasar (gb_lt01).",
     "# ASUMSI: Detektor api & asap aktif di semua ruangan dan koridor."
   ]

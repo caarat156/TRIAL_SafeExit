@@ -1,0 +1,294 @@
+{
+  "schema_version": "1.0",
+  "floor_id": "gb_lt20",
+  "building": "uc_tower",
+  "label": "UC Tower - Lantai 20",
+  "is_ground_floor": false,
+  "elevation": 77.4,
+  "cell_size_m": 1.0,
+  "rows": 47,
+  "cols": 45,
+  "source": {
+    "raw_file": "data/raw/PNG - Denah Lt 20.png",
+    "background_image": "data/backgrounds/gb_lt20.png",
+    "scale_calibration": {
+      "method": "matched_column_grid_B_to_E_26m",
+      "dpi": null,
+      "px_per_m": 26.7,
+      "crop_box": [
+        226,
+        8,
+        1428,
+        1263
+      ]
+    },
+    "notes": "Digitalisasi manual pada grid 1 m. Perlu verifikasi lapangan."
+  },
+  "rooms": {
+    "LIFT_LOBBY": {
+      "name": "Lift Lobby",
+      "type": "lobby"
+    },
+    "LOBBY_TOILET": {
+      "name": "Lobby Toilet",
+      "type": "lobby"
+    },
+    "TOILET_M": {
+      "name": "Toilet Pria",
+      "type": "toilet"
+    },
+    "TOILET_F": {
+      "name": "Toilet Wanita",
+      "type": "toilet"
+    },
+    "TOILET_D": {
+      "name": "Toilet Difabel",
+      "type": "toilet"
+    },
+    "SERVICE_LIFT": {
+      "name": "Ruang servis lift",
+      "type": "service"
+    },
+    "IT": {
+      "name": "R. IT",
+      "type": "service"
+    },
+    "STAIR_W": {
+      "name": "Tangga Kebakaran Barat",
+      "type": "stairwell"
+    },
+    "STAIR_E": {
+      "name": "Tangga Kebakaran Timur",
+      "type": "stairwell"
+    },
+    "SERVICE": {
+      "name": "Ruang servis",
+      "type": "service"
+    },
+    "EW": {
+      "name": "Koridor barat–timur",
+      "type": "corridor"
+    },
+    "2031": {
+      "name": "Kelas",
+      "type": "classroom"
+    },
+    "2032": {
+      "name": "Kelas",
+      "type": "classroom"
+    },
+    "2033": {
+      "name": "Kelas",
+      "type": "classroom"
+    },
+    "HALL": {
+      "name": "Selasar tengah",
+      "type": "lobby"
+    },
+    "2034": {
+      "name": "Meeting",
+      "type": "room"
+    },
+    "2035": {
+      "name": "Meeting",
+      "type": "room"
+    },
+    "2036": {
+      "name": "Kelas",
+      "type": "room"
+    },
+    "2037": {
+      "name": "Kelas",
+      "type": "classroom"
+    },
+    "2038": {
+      "name": "Kelas",
+      "type": "classroom"
+    },
+    "2039": {
+      "name": "Kelas",
+      "type": "classroom"
+    },
+    "2041": {
+      "name": "Academic Support",
+      "type": "office"
+    },
+    "2040": {
+      "name": "Dosen",
+      "type": "office"
+    },
+    "2040a": {
+      "name": "Guru besar",
+      "type": "office"
+    },
+    "2040b": {
+      "name": "Guru besar",
+      "type": "office"
+    },
+    "2040c": {
+      "name": "Guru besar",
+      "type": "office"
+    },
+    "2040d": {
+      "name": "Guru besar",
+      "type": "office"
+    },
+    "2040e": {
+      "name": "Kaprodi S2",
+      "type": "office"
+    }
+  },
+  "stairs_links": [
+    {
+      "from_row": 21,
+      "from_col": 6,
+      "to_floor": "gb_lt19",
+      "to_row": 21,
+      "to_col": 6,
+      "stair_group_id": "uc_tower_stair_w",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 16,
+      "from_col": 39,
+      "to_floor": "gb_lt19",
+      "to_row": 16,
+      "to_col": 39,
+      "stair_group_id": "uc_tower_stair_e",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 21,
+      "from_col": 6,
+      "to_floor": "gb_lt21",
+      "to_row": 21,
+      "to_col": 6,
+      "stair_group_id": "uc_tower_stair_w",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 16,
+      "from_col": 39,
+      "to_floor": "gb_lt21",
+      "to_row": 16,
+      "to_col": 39,
+      "stair_group_id": "uc_tower_stair_e",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    }
+  ],
+  "assumptions": [
+    "# ASUMSI: Inti tangga, lift dan toilet dinormalisasi terhadap modul GB 14. Lift dan shaft tidak dilalui.",
+    "# ASUMSI: Elevasi di atas lantai 8 mengikuti urutan denah dengan beda 4 m, tanpa pelat lantai 13.",
+    "# ASUMSI: Koridor perawatan fasad bukan jalur keluar. Perabot dan sekat rendah tidak menghalangi gerak."
+  ],
+  "cells": [
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "VOID", "VOID", "VOID", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "VOID", "VOID", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "VOID", "VOID", "VOID", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "VOID", "VOID", "VOID", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "VOID", "VOID", "VOID", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "VOID", "VOID", "VOID", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "WALL", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["WALL", "WALL", "OPEN", "OPEN", "WALL", "WALL", "WALL", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "WALL", "OPEN", "OPEN", "WALL", "OPEN", "DOOR", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "DOOR", "WALL", "WALL", "DOOR", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "DOOR", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "WALL", "WALL", "OPEN", "WALL", "WALL", "WALL", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "OPEN", "OPEN", "OPEN", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "VOID", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "STAIR", "VOID", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "DOOR", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "DOOR", "WALL", "DOOR", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID"],
+    ["WALL", "VOID", "WALL", "VOID", "VOID", "VOID", "VOID", "OPEN", "OPEN", "WALL", "OPEN", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["WALL", "VOID", "WALL", "VOID", "VOID", "VOID", "STAIR", "OPEN", "OPEN", "WALL", "OPEN", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "DOOR", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "DOOR", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "DOOR", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "DOOR", "WALL", "OPEN", "DOOR", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "OPEN", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"],
+    ["VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID", "VOID"]
+  ],
+  "room_id": [
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, null, null, null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, null, null, null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, null, null, null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, null, null, null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, "TOILET_M", "TOILET_M", null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, "TOILET_M", "TOILET_M", null, "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", "LIFT_LOBBY", null, null, null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, "TOILET_M", "TOILET_M", null, null, null, "LOBBY_TOILET", "LOBBY_TOILET", null, "SERVICE_LIFT", "SERVICE_LIFT", null, "2031", "2031", "2031", "2031", "2031", "2031", "2031", "2031", null, "2032", "2032", "2032", "2032", "2032", "2032", "2032", null, "2033", "2033", "2033", "2033", "2033", "2033", "2033", "2033", null, null, null, null, null, null, null],
+    [null, null, "TOILET_M", "TOILET_M", null, "TOILET_D", null, "LOBBY_TOILET", "LOBBY_TOILET", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, "TOILET_M", null, null, null, "LOBBY_TOILET", "LOBBY_TOILET", null, "SERVICE", "SERVICE", null, "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", null, null, null, null, null, null, null],
+    [null, "TOILET_M", "TOILET_M", "TOILET_M", null, null, "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", null, "SERVICE", "SERVICE", null, "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", null, null, null, null, null, null, null],
+    [null, null, "TOILET_M", "TOILET_M", "TOILET_M", null, "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", null, null, null, null, "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", null, "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", null, null, null, null, null, null, null],
+    [null, "TOILET_F", "TOILET_F", "TOILET_F", "TOILET_F", null, "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", null, "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", null, "STAIR_E", null, null, null, null, null],
+    [null, "TOILET_F", "TOILET_F", "TOILET_F", "TOILET_F", "TOILET_F", null, null, "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", null, "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", "EW", null, "STAIR_E", "STAIR_E", null, null, null, null],
+    [null, "TOILET_F", "TOILET_F", "TOILET_F", "TOILET_F", "TOILET_F", "TOILET_F", null, "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", "LOBBY_TOILET", null, null, null, null, null, null, null, null, null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", null, null, null, null, null, null, null, null, null, null, "STAIR_E", "STAIR_E", null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2041", "2041", "2041", "2041", "2041", "2041", null, null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2034", "2034", "2034", "2034", "2034", "2034", "2034", "2034", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, "STAIR_W", "STAIR_W", null, "IT", null, null, "2041", "2041", "2041", "2041", "2041", "2041", null, null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2034", "2034", "2034", "2034", "2034", "2034", "2034", "2034", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, "STAIR_W", "STAIR_W", "STAIR_W", null, "IT", null, null, "2041", "2041", "2041", "2041", "2041", "2041", null, null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2034", "2034", "2034", "2034", "2034", "2034", "2034", "2034", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040a", "2040a", "2040a", "2040a", null, "2040", null, "2040e", "2040e", "2040e", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2035", "2035", "2035", "2035", "2035", "2035", "2035", "2035", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040a", "2040a", "2040a", "2040a", null, "2040", null, "2040e", "2040e", "2040e", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2035", "2035", "2035", "2035", "2035", "2035", "2035", "2035", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "2040", null, null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2035", "2035", "2035", "2035", "2035", "2035", "2035", "2035", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040b", "2040b", "2040b", "2040b", null, "2040", "2040", "2040", "2040", "2040", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040b", "2040b", "2040b", "2040b", null, "2040", "2040", "2040", "2040", "2040", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2036", "2036", "2036", "2036", "2036", "2036", "2036", "2036", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "2040", "2040", "2040", "2040", "2040", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2036", "2036", "2036", "2036", "2036", "2036", "2036", "2036", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040c", "2040c", "2040c", "2040c", null, "2040", "2040", "2040", "2040", "2040", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2036", "2036", "2036", "2036", "2036", "2036", "2036", "2036", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040c", "2040c", "2040c", "2040c", null, "2040", "2040", "2040", "2040", "2040", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2036", "2036", "2036", "2036", "2036", "2036", "2036", "2036", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "2040", "2040", "2040", "2040", "2040", null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2036", "2036", "2036", "2036", "2036", "2036", "2036", "2036", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040d", "2040d", "2040d", "2040d", null, "2040", "2040", null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", null, "2036", "2036", "2036", "2036", "2036", "2036", "2036", "2036", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2040d", "2040d", "2040d", "2040d", null, "2040", "2040", null, "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", "HALL", null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, null, null, null, null, null, null, null, null, "HALL", null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", null, null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, "2039", "2039", "2039", "2039", "2039", "2039", "2039", null, "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", "2038", null, "2037", "2037", "2037", "2037", "2037", "2037", "2037", null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+  ]
+}

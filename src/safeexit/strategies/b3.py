@@ -26,7 +26,12 @@ class B3Strategy:
             cell: neighbor
             for cell, neighbors in graph.items()
             for neighbor in neighbors
-            if neighbor[0] != cell[0] and cell[0] not in exit_floors
+            if neighbor[0] != cell[0]
+            and cell[0] not in exit_floors
+            and (
+                neighbor[0] in exit_floors
+                or building.floors[neighbor[0]].elevation < building.floors[cell[0]].elevation
+            )
         }
         self.exits = {*exits, *self.stairs_down}
         self.view_radius = config.view_radius

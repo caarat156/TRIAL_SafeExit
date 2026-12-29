@@ -15260,50 +15260,98 @@
     {
       "from_row": 10,
       "from_col": 4,
-      "to_floor": "gl_lt01",
-      "to_row": 12,
-      "to_col": 3,
+      "to_floor": "gl_lt03",
+      "to_row": 10,
+      "to_col": 4,
       "stair_group_id": "main_building_stair_w",
       "direction": "both",
-      "floor_span": 3,
-      "cost_ticks": 6,
-      "is_stair_core_bridge": true
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
     },
     {
       "from_row": 10,
       "from_col": 62,
-      "to_floor": "gl_lt01",
-      "to_row": 11,
-      "to_col": 61,
+      "to_floor": "gl_lt03",
+      "to_row": 10,
+      "to_col": 62,
       "stair_group_id": "main_building_stair_c",
       "direction": "both",
-      "floor_span": 3,
-      "cost_ticks": 6,
-      "is_stair_core_bridge": true
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
     },
     {
       "from_row": 10,
       "from_col": 100,
-      "to_floor": "gl_lt01",
-      "to_row": 11,
-      "to_col": 101,
+      "to_floor": "gl_lt03",
+      "to_row": 10,
+      "to_col": 100,
       "stair_group_id": "main_building_stair_e",
       "direction": "both",
-      "floor_span": 3,
-      "cost_ticks": 6,
-      "is_stair_core_bridge": true
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
     },
     {
       "from_row": 62,
       "from_col": 63,
-      "to_floor": "gl_lt01",
-      "to_row": 64,
+      "to_floor": "gl_lt03",
+      "to_row": 62,
       "to_col": 63,
       "stair_group_id": "main_building_stair_s",
       "direction": "both",
-      "floor_span": 3,
-      "cost_ticks": 6,
-      "is_stair_core_bridge": true
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 10,
+      "from_col": 4,
+      "to_floor": "gl_lt05",
+      "to_row": 10,
+      "to_col": 4,
+      "stair_group_id": "main_building_stair_w",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 10,
+      "from_col": 62,
+      "to_floor": "gl_lt05",
+      "to_row": 10,
+      "to_col": 62,
+      "stair_group_id": "main_building_stair_c",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 10,
+      "from_col": 100,
+      "to_floor": "gl_lt05",
+      "to_row": 10,
+      "to_col": 100,
+      "stair_group_id": "main_building_stair_e",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
+    },
+    {
+      "from_row": 62,
+      "from_col": 63,
+      "to_floor": "gl_lt05",
+      "to_row": 62,
+      "to_col": 63,
+      "stair_group_id": "main_building_stair_s",
+      "direction": "both",
+      "floor_span": 1,
+      "cost_ticks": 2,
+      "is_stair_core_bridge": false
     }
   ],
   "assumptions": [
@@ -15319,7 +15367,7 @@
     "# ASUMSI: Sekat bilik (421, 402, 413, 425), meja, dan perabot lain tidak dimodelkan sebagai penghalang.",
     "# ASUMSI: Lift, shaft, balkon, dan ruang servis selebar kurang dari 1 m ditandai VOID.",
     "# ASUMSI: Lift barat dan selasar toilet pria digeser 1 sel ke utara agar toilet kecil dan ruang servis di selatannya muat.",
-    "# ASUMSI: Stair core bridge GL Lt 4 <-> Lt 1 memakai floor_span = 3 (cost_ticks = 6).",
+    "# ASUMSI: Semua tangga melewati setiap lantai, termasuk 2A.",
     "# ASUMSI: EXIT hanya berada di lantai dasar (gl_lt01).",
     "# ASUMSI: Detektor api & asap aktif di semua ruangan dan koridor."
   ]

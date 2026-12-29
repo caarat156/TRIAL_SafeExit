@@ -151,7 +151,7 @@ ASSUMPTIONS: list[str] = [
     "# ASUMSI: Sekat bilik (421, 402, 413, 425), meja, dan perabot lain tidak dimodelkan sebagai penghalang.",
     "# ASUMSI: Lift, shaft, balkon, dan ruang servis selebar kurang dari 1 m ditandai VOID.",
     "# ASUMSI: Lift barat dan selasar toilet pria digeser 1 sel ke utara agar toilet kecil dan ruang servis di selatannya muat.",
-    "# ASUMSI: Stair core bridge GL Lt 4 <-> Lt 1 memakai floor_span = 3 (cost_ticks = 6).",
+    "# ASUMSI: Semua tangga melewati setiap lantai, termasuk 2A.",
     "# ASUMSI: EXIT hanya berada di lantai dasar (gl_lt01).",
     "# ASUMSI: Detektor api & asap aktif di semua ruangan dan koridor.",
 ]

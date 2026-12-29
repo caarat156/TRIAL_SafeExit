@@ -13,8 +13,8 @@ class B1Strategy:
     def __init__(self, building: Building, graph: Graph, config: SimConfig) -> None:
         self.graph = graph
         self.exits = building.get_exits()
-        # RiskCost.distance = jarak saja, tanpa penalti api, asap, atau kepadatan.
-        self.distance = RiskCost(config, stair_steps(building)).distance
+        # Tanpa update, RiskCost hanya memuat jarak dan lama perjalanan tangga.
+        self.distance = RiskCost(config, stair_steps(building))
         self.known_h: dict[Coord, float] = {}
         # Untuk tiap penghuni: sel sekarang -> sel berikutnya di rutenya.
         self.next_cell: dict[int, dict[Coord, Coord]] = {}

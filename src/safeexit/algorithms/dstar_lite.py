@@ -12,7 +12,7 @@ import heapq
 import math
 from collections.abc import Callable, Iterable
 
-from safeexit.algorithms.cost import Graph, octile_distance
+from safeexit.algorithms.cost import Graph, RiskCost, octile_distance
 from safeexit.models import Coord
 
 Key = tuple[float, float]
@@ -45,6 +45,9 @@ class DStarLitePlanner:
         self.start = start
         self.goal = goal
         self.cost = cost
+        # Dengan banyak asal grid, koordinat dua lantai tidak bisa dibandingkan
+        # langsung. h=0 tetap konsisten dan tidak menggeser antrean tiap ganti agen.
+        self.multifloor = isinstance(cost, RiskCost) and bool(cost.stairs)
         self.km = 0.0
         self.g: dict[Coord, float] = {}
         self.rhs: dict[Coord, float] = {goal: 0.0}
@@ -97,11 +100,14 @@ class DStarLitePlanner:
     def _key(self, cell: Coord) -> Key:
         """Prioritas sel: perkiraan panjang jalur lewat sel itu, lalu jaraknya ke tujuan."""
         best = min(self._g(cell), self._rhs(cell))
+        if self.multifloor:
+            return (best, best)
         return (best + octile_distance(self.start, cell) + self.km, best)
 
     def _move_start(self, start: Coord) -> None:
         """Memindahkan titik awal; km menjaga kunci lama tetap menjadi batas bawah."""
-        self.km += octile_distance(self.start, start)
+        if not self.multifloor:
+            self.km += octile_distance(self.start, start)
         self.start = start
 
     def _push(self, cell: Coord) -> None:
@@ -116,6 +122,9 @@ class DStarLitePlanner:
                 (self.cost(cell, neighbor) + self._g(neighbor) for neighbor in self.graph[cell]),
                 default=math.inf,
             )
+        self._refresh_queue(cell)
+
+    def _refresh_queue(self, cell: Coord) -> None:
         if self._g(cell) != self._rhs(cell):
             self._push(cell)
         else:
@@ -144,10 +153,19 @@ class DStarLitePlanner:
                 self._push(cell)
                 continue
             self.expanded_count += 1
-            if self._g(cell) > self._rhs(cell):
-                self.g[cell] = self._rhs(cell)
+            old_g = self._g(cell)
+            if old_g > self._rhs(cell):
+                # Satu biaya turun. Hanya kandidat lewat sel ini yang bisa memperbaiki rhs.
+                self.g[cell] = best = self._rhs(cell)
+                for neighbor in self.graph[cell]:
+                    candidate = self.cost(neighbor, cell) + best
+                    if candidate < self._rhs(neighbor):
+                        self.rhs[neighbor] = candidate
+                        self._refresh_queue(neighbor)
             else:
+                # Jika naik, pindai ulang hanya tetangga yang bergantung pada minimum lama.
                 self.g[cell] = math.inf
-                self._update_vertex(cell)
-            for neighbor in self.graph[cell]:
-                self._update_vertex(neighbor)
+                self._refresh_queue(cell)
+                for neighbor in self.graph[cell]:
+                    if self._rhs(neighbor) == self.cost(neighbor, cell) + old_g:
+                        self._update_vertex(neighbor)

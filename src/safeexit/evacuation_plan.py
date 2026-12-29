@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -58,13 +57,14 @@ class RunRecorder:
         if not self.frames:
             self._record_first_plan(snapshot.tick, snapshot.routes)
         self._record_exits(snapshot)
-        walking = sum(cell not in self.exits for cell in snapshot.positions.values())
+        views = _floor_views(snapshot, self.building)
+        walking = sum(len(view["people"]) for view in views.values())
         self.frames.append(
             {
                 "tick": snapshot.tick,
                 "inside": walking + len(snapshot.on_stairs),
                 "on_stairs": len(snapshot.on_stairs),
-                "floors": {floor_id: _floor_view(snapshot, floor_id) for floor_id in self.building.floors},
+                "floors": views,
             }
         )
 
@@ -96,33 +96,24 @@ class RunRecorder:
                     self.rows[room].finished_at = snapshot.tick
 
 
-def _floor_view(snapshot: TickSnapshot, floor_id: str) -> dict[str, list[list[int]]]:
-    """Isi satu lantai pada satu tick, tanpa floor_id agar data ke browser kecil."""
-    return {
-        "people": [
-            [person, r, c] for person, (floor, r, c) in snapshot.positions.items() if floor == floor_id
-        ],
-        "fire": _rows_and_cols(snapshot.fire, floor_id),
-        "smoke": _rows_and_cols(snapshot.smoke, floor_id),
-        "routes": _route_segments(snapshot.routes.values(), floor_id),
+def _floor_views(snapshot: TickSnapshot, building: Building) -> dict[str, dict[str, list[list[int]]]]:
+    """Kelompokkan sekali per tick, termasuk jalur yang melewati banyak lantai."""
+    views: dict[str, dict[str, list[list[int]]]] = {
+        floor: {"people": [], "fire": [], "smoke": [], "routes": []} for floor in building.floors
     }
+    for person, (floor, r, c) in snapshot.positions.items():
+        # Penghuni di EXIT sudah dihitung keluar pada tick ini.
+        if building.floors[floor].cells[r][c] != "EXIT":
+            views[floor]["people"].append([person, r, c])
+    for key, cells in (("fire", snapshot.fire), ("smoke", snapshot.smoke)):
+        for floor, r, c in sorted(cells):
+            views[floor][key].append([r, c])
 
-
-def _rows_and_cols(cells: Iterable[Coord], floor_id: str) -> list[list[int]]:
-    """Baris dan kolom sel yang berada di satu lantai."""
-    return [[r, c] for floor, r, c in sorted(cells) if floor == floor_id]
-
-
-def _route_segments(routes: Iterable[list[Coord]], floor_id: str) -> list[list[int]]:
-    """Potongan rute [baris, kolom, baris, kolom, jumlah penghuni yang akan lewat].
-
-    Langkah di dalam tangga berpindah lantai, jadi tidak digambar sebagai garis.
-    """
     traffic: Counter[tuple[Coord, Coord]] = Counter()
-    for route in routes:
+    for route in snapshot.routes.values():
         traffic.update(zip(route, route[1:]))
-    return [
-        [u[1], u[2], v[1], v[2], count]
-        for (u, v), count in traffic.items()
-        if u[0] == v[0] == floor_id
-    ]
+    for (u, v), count in traffic.items():
+        # Perpindahan tangga tidak digambar sebagai garis antardenah.
+        if u[0] == v[0]:
+            views[u[0]]["routes"].append([u[1], u[2], v[1], v[2], count])
+    return views

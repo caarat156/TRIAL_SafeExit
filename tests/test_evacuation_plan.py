@@ -116,6 +116,9 @@ def test_two_floors_count_stair_time() -> None:
     on_stairs = [frame for frame in recorder.frames if frame["on_stairs"]]
     assert on_stairs and all(frame["inside"] == 1 for frame in on_stairs)
     assert recorder.frames[-1]["inside"] == 0
+    for frame in recorder.frames:
+        on_floors = sum(len(view["people"]) for view in frame["floors"].values())
+        assert on_floors + frame["on_stairs"] == frame["inside"]
 
 
 def test_evaluation_fire_point_fills_the_panel() -> None:
@@ -130,3 +133,14 @@ def test_evaluation_fire_point_fills_the_panel() -> None:
     app.number_input(key="fire_row").set_value(14).run()
     assert not app.exception
     assert app.selectbox(key="fire_preset").value is None
+
+
+def test_tower_open_floor_has_the_documented_demo_settings() -> None:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    app.selectbox(key="building_id").select("uc_tower").run()
+    assert len(app.selectbox(key="fire_floor").options) == 23
+    app.selectbox(key="fire_floor").select("gb_lt07").run()
+    assert not app.exception
+    assert app.number_input(key="fire_row").value == 35
+    assert app.number_input(key="fire_col").value == 23
+    assert next(s for s in app.slider if "Lama bakar" in s.label).value == 120

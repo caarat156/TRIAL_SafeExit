@@ -1,8 +1,20 @@
 :host { display: block; }
-.floors { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 10px; }
-.floors button { background: #fff; color: #17292b; border: 1px solid #a9b8b4; font-weight: 400;
-  font-variant-numeric: tabular-nums; }
-.floors button[aria-pressed=true] { background: #17292b; color: #fff; border-color: #17292b; }
+.floor-info { display: flex; flex-wrap: wrap; gap: 3px 18px; padding: 0 0 8px; color: #17292b; }
+.fire-floor { color: #a32c13; }
+.fire-count { color: #465b5d; }
+.floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 76px), 1fr));
+  gap: 5px; padding: 0 0 10px; }
+.floors button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0;
+  font-variant-numeric: tabular-nums; background: #fff; color: #17292b; padding: 5px 3px;
+  border: 1px solid #bccdc7; position: relative; }
+.floors button:hover { border-color: #00754a; background: #e0f3ec; }
+.floors button[aria-pressed=true] { background: #173433; color: #fff; border-color: #173433; }
+.floors button[data-ignition=true]::before { content: ""; position: absolute; top: 3px; left: 3px;
+  width: 6px; height: 6px; border-radius: 50%; background: #ed5534; }
+.floors button small { font-size: 0.8em; font-weight: 400; background: #ebf0ee; color: #344f4c;
+  border-radius: 12px; padding: 0 6px; }
+.floors button[aria-pressed=true] small { background: #436160; color: white; }
+.floors button small:empty { display: none; }
 .map { position: relative; overflow-x: auto; background: #dbe4e1; border-radius: 6px; }
 canvas { display: block; margin: 0 auto; cursor: crosshair; }
 .status { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: baseline;

@@ -1,4 +1,4 @@
-"""Unit test untuk memverifikasi skema JSON denah MVP (Fase 1A)."""
+"""Unit test untuk memverifikasi skema JSON seluruh denah."""
 
 import json
 from pathlib import Path
@@ -9,7 +9,10 @@ PROJECT_ROOT: Path = Path(__file__).resolve().parents[1]
 MAPS_DIR: Path = PROJECT_ROOT / "data" / "maps"
 BG_DIR: Path = PROJECT_ROOT / "data" / "backgrounds"
 
-MVP_FLOOR_IDS: list[str] = ["gl_lt01", "gl_lt04", "gb_lt01", "gb_lt14"]
+FLOOR_IDS = [
+    *(f"gl_lt{level}" for level in "01 02 02a 03 04 05 06 07".split()),
+    *(f"gb_lt{level}" for level in "01 02 02a 02b 03 04 05 05a 06 07 08 09 10 11 12 14 15 16 17 18 19 20 21".split()),
+]
 VALID_CELL_TYPES: set[str] = {"OPEN", "WALL", "DOOR", "STAIR", "EXIT", "VOID"}
 REQUIRED_KEYS: set[str] = {
     "schema_version",
@@ -30,9 +33,23 @@ REQUIRED_KEYS: set[str] = {
 }
 
 
-@pytest.mark.parametrize("floor_id", MVP_FLOOR_IDS)
+def test_all_floor_plans_have_a_source() -> None:
+    """Lembar utama punya grid sendiri. Dua gambar detail merujuk ke grid yang sama."""
+    assert {p.stem for p in MAPS_DIR.glob("*.json")} == set(FLOOR_IDS)
+    sources = [
+        json.loads((MAPS_DIR / f"{key}.json").read_text(encoding="utf-8"))["source"]
+        for key in FLOOR_IDS
+    ]
+    originals = {PROJECT_ROOT / source["raw_file"] for source in sources}
+    details = {PROJECT_ROOT / source["reference"] for source in sources if "reference" in source}
+    assert len(originals) == len(FLOOR_IDS)
+    raw = PROJECT_ROOT / "data" / "raw"
+    assert originals | details == {p for p in raw.iterdir() if p.suffix.lower() in (".png", ".pdf")}
+
+
+@pytest.mark.parametrize("floor_id", FLOOR_IDS)
 def test_map_json_exists_and_has_required_schema(floor_id: str) -> None:
-    """Memastikan setiap lantai MVP punya JSON lengkap sesuai skema rencana."""
+    """Memastikan setiap lantai punya JSON lengkap sesuai skema rencana."""
     json_path = MAPS_DIR / f"{floor_id}.json"
     assert json_path.exists(), f"File JSON belum ada: {json_path}"
 
@@ -49,7 +66,7 @@ def test_map_json_exists_and_has_required_schema(floor_id: str) -> None:
     assert isinstance(data["assumptions"], list) and len(data["assumptions"]) > 0
 
 
-@pytest.mark.parametrize("floor_id", MVP_FLOOR_IDS)
+@pytest.mark.parametrize("floor_id", FLOOR_IDS)
 def test_grid_dimensions_and_cell_types(floor_id: str) -> None:
     """Memastikan dimensi cells dan room_id tepat rows x cols dengan tipe sel valid."""
     data = json.loads((MAPS_DIR / f"{floor_id}.json").read_text(encoding="utf-8"))
@@ -66,7 +83,7 @@ def test_grid_dimensions_and_cell_types(floor_id: str) -> None:
             assert cell in VALID_CELL_TYPES, f"Tipe sel tidak valid: {cell}"
 
 
-@pytest.mark.parametrize("floor_id", MVP_FLOOR_IDS)
+@pytest.mark.parametrize("floor_id", FLOOR_IDS)
 def test_no_exit_on_upper_floors(floor_id: str) -> None:
     """Memastikan lantai atas tidak memiliki sel EXIT (EXIT hanya di lantai dasar)."""
     data = json.loads((MAPS_DIR / f"{floor_id}.json").read_text(encoding="utf-8"))
@@ -75,7 +92,7 @@ def test_no_exit_on_upper_floors(floor_id: str) -> None:
         assert not has_exit, f"Lantai atas {floor_id} tidak boleh punya EXIT"
 
 
-@pytest.mark.parametrize("floor_id", MVP_FLOOR_IDS)
+@pytest.mark.parametrize("floor_id", FLOOR_IDS)
 def test_background_and_overlay_png_exist(floor_id: str) -> None:
     """Memastikan gambar latar PNG dan PNG tumpukan grid tersedia."""
     data = json.loads((MAPS_DIR / f"{floor_id}.json").read_text(encoding="utf-8"))
@@ -86,7 +103,7 @@ def test_background_and_overlay_png_exist(floor_id: str) -> None:
     assert overlay_path.exists(), f"Overlay PNG tidak ditemukan: {overlay_path}"
 
 
-@pytest.mark.parametrize("floor_id", MVP_FLOOR_IDS)
+@pytest.mark.parametrize("floor_id", FLOOR_IDS)
 def test_exterior_marked_as_void_and_room_ids_valid(floor_id: str) -> None:
     """Memastikan area luar ditandai VOID dan seluruh room_id terdaftar di metadata rooms."""
     data = json.loads((MAPS_DIR / f"{floor_id}.json").read_text(encoding="utf-8"))
