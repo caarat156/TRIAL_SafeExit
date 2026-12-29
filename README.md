@@ -56,6 +56,16 @@ PYTHONPATH=src python -m safeexit.cli --building main_building --floor gl_lt04 -
 PYTHONPATH=src python -m safeexit.cli --building uc_tower --floor gb_lt14 --fire 20 20 --strategy P2
 ```
 
+## Evaluasi Lima Strategi
+
+```bash
+PYTHONPATH=src python -m safeexit.experiment main          # 4.500 run: 10 titik api x 3 jumlah penghuni x 30 seed x 5 strategi
+PYTHONPATH=src python -m safeexit.experiment sensitivity   # p, alpha, beta, pintu tertutup
+PYTHONPATH=src python -m safeexit.analysis.stats           # ringkasan, interval kepercayaan 95%, Wilcoxon, target
+```
+
+Hasil tiap run langsung ditulis ke `results/evaluation_runs.csv`. Jika terhenti, jalankan perintah yang sama lagi untuk melanjutkan. Tambahkan `--seeds 1 --output coba/evaluation_runs.csv` untuk uji coba kecil. Hasil dari versi simulator yang berbeda ditolak agar tidak tercampur.
+
 ## Denah Lantai
 
 Keempat lantai (`gl_lt01`, `gl_lt04`, `gb_lt01`, `gb_lt14`) didigitalkan manual. Tabel ruang, pintu, tangga, dan EXIT tiap lantai ada di `tools/floor_plans/`. Tangga bernama sama di dua lantai satu gedung otomatis terhubung lewat `stairs_links`. Untuk memperbaiki denah, ubah tabelnya lalu jalankan:
@@ -73,7 +83,7 @@ python tools/render_overlay.py   # butuh requirements-tools.txt dan data/backgro
 - `docs/explain/` — penjelasan algoritma untuk demo (diisi pada Fase 2–5)
 - `data/raw/` — denah asli PDF/PNG (jangan diubah)
 - `data/maps/` — JSON denah per lantai (diisi pada Fase 1)
-- `data/scenarios/fire_points.json` — skenario 10 titik api tetap (koordinat diisi pada Fase 1)
+- `data/scenarios/fire_points.json` — 10 titik api evaluasi, lima per gedung
 - `src/safeexit/` — inti simulasi, algoritma AI dari nol, strategi, statistik, dan server FastAPI
 - `streamlit_app.py` — halaman web: panel parameter, laporan metrik, tabel rencana evakuasi
 - `web/player.*` — pemutar animasi grid (HTML + CSS + JavaScript biasa + Canvas, tanpa build step)

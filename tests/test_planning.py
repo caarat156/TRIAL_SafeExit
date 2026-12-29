@@ -114,3 +114,18 @@ def test_follow_route_stops_on_outdated_steps_that_loop() -> None:
     a, b, c = ("f1", 0, 0), ("f1", 0, 1), ("f1", 0, 2)
     assert follow_route({a: b, b: SUPER_GOAL}, a, SUPER_GOAL) == [a, b]
     assert follow_route({a: b, b: c, c: b}, a, SUPER_GOAL) == []
+
+
+def test_shared_heuristic_values_do_not_change_astar_results() -> None:
+    rng = random.Random(7)
+    building = random_building(rng)
+    graph = build_neighbors(building)
+    goals = building.get_exits()
+    cost = RiskCost(SimConfig())
+    shared: dict = {}
+    for start in graph:
+        randomize_risk(cost, list(graph), rng)
+        assert astar_search(graph, start, goals, cost, shared) == astar_search(
+            graph, start, goals, cost
+        )
+    assert shared

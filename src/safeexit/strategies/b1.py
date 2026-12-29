@@ -15,6 +15,7 @@ class B1Strategy:
         self.exits = building.get_exits()
         # RiskCost.distance = jarak saja, tanpa penalti api, asap, atau kepadatan.
         self.distance = RiskCost(config, stair_steps(building)).distance
+        self.known_h: dict[Coord, float] = {}
         # Untuk tiap penghuni: sel sekarang -> sel berikutnya di rutenya.
         self.next_cell: dict[int, dict[Coord, Coord]] = {}
 
@@ -32,7 +33,9 @@ class B1Strategy:
         moves: dict[int, Coord] = {}
         for occupant_id, cell in positions.items():
             if occupant_id not in self.next_cell:
-                path, _ = astar_search(self.graph, cell, self.exits, self.distance)
+                path, _ = astar_search(
+                    self.graph, cell, self.exits, self.distance, self.known_h
+                )
                 self.next_cell[occupant_id] = dict(zip(path, path[1:]))
             step = self.next_cell[occupant_id].get(cell)
             if step is not None and step not in fire:

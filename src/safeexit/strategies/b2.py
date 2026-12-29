@@ -14,6 +14,8 @@ class B2Strategy:
         self.graph = graph
         self.exits = building.get_exits()
         self.cost = RiskCost(config, stair_steps(building))
+        # Jarak oktil tidak bergantung pada api, jadi menyimpannya bukan perencanaan inkremental.
+        self.known_h: dict[Coord, float] = {}
         self.paths: dict[int, list[Coord]] = {}
 
     def choose_moves(
@@ -27,7 +29,7 @@ class B2Strategy:
         self.cost.update(fire, smoke, density)
         moves: dict[int, Coord] = {}
         for occupant_id, cell in positions.items():
-            path, _ = astar_search(self.graph, cell, self.exits, self.cost)
+            path, _ = astar_search(self.graph, cell, self.exits, self.cost, self.known_h)
             self.paths[occupant_id] = path
             if path:
                 moves[occupant_id] = path[1]
