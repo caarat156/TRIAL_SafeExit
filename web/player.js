@@ -5,6 +5,8 @@ const CELL_COLORS = {
   OPEN: "#ffffff", WALL: "#33474a", DOOR: "#e9c46a", STAIR: "#b9a6d3", EXIT: "#00754a",
 };
 const MARGIN = 1; // sel kosong di sekeliling gedung
+const MAX_SCREEN_SHARE = 0.62; // bagian tinggi layar untuk denah
+const MIN_CELL_PX = 7; // di ponsel denah digulir ke samping, tidak mengecil terus
 const players = new WeakMap(); // satu pemutar per komponen, bertahan saat Streamlit rerun
 
 export default function (component) {
@@ -24,6 +26,7 @@ export default function (component) {
 
 function createPlayer(root) {
   const find = (selector) => root.querySelector(selector);
+  const map = find(".map");
   const canvas = find("canvas");
   const button = find("button");
   const slider = find("input");
@@ -73,14 +76,17 @@ function createPlayer(root) {
   }
 
   function paint() {
-    const width = canvas.clientWidth;
-    if (!width || !data) return;
-    const size = width / view.cols;
+    if (!map.clientWidth || !data) return;
+    // Lantai lebar mengikuti lebar halaman; lantai tinggi dibatasi agar tombol tetap terlihat.
+    const maxHeight = Math.max(420, window.innerHeight * MAX_SCREEN_SHARE);
+    const size = Math.max(Math.min(map.clientWidth / view.cols, maxHeight / view.rows), MIN_CELL_PX);
     const ratio = window.devicePixelRatio || 1;
+    const width = size * view.cols;
     const height = size * view.rows;
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
+      canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
     }
     const ctx = canvas.getContext("2d");
@@ -141,7 +147,7 @@ function createPlayer(root) {
   };
 
   const resizeObserver = new ResizeObserver(paint);
-  resizeObserver.observe(canvas);
+  resizeObserver.observe(map);
   document.fonts.ready.then(paint);
 
   const player = {

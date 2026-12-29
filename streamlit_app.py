@@ -38,7 +38,8 @@ def load_ready_floors() -> tuple[dict[str, FloorGrid], list[str]]:
     """Memisahkan lantai yang sudah punya EXIT dari draf yang belum bisa disimulasikan."""
     ready: dict[str, FloorGrid] = {}
     drafts: list[str] = []
-    for path in sorted(MAPS_DIR.glob("*.json")):
+    # Urutan terbalik agar Main Building (gl) muncul sebelum UC Tower (gb).
+    for path in sorted(MAPS_DIR.glob("*.json"), reverse=True):
         floor = load_floor(path)
         if any("EXIT" in row for row in floor.cells):
             ready[floor.floor_id] = floor
