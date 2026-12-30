@@ -29,7 +29,7 @@ pytest
 streamlit run streamlit_app.py
 ```
 
-Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser. Tab **Perbandingan strategi** menjalankan kelima strategi pada skenario yang sama; dengan 100 orang butuh sekitar setengah menit per run, dan B2 jauh lebih lambat di atas itu. Semua lantai gedung yang dipilih disimulasikan sekaligus; tombol di atas denah mengganti lantai yang ditampilkan.
+Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser. Tab **Perbandingan strategi** menjalankan kelima strategi pada skenario yang sama; dengan 100 orang butuh sekitar setengah menit per run, dan B2 jauh lebih lambat di atas itu. **Posisi awal penghuni** bisa acak di seluruh gedung (bawaan) atau diatur per ruangan: pilih ruangan yang terisi, lalu isi jumlah orangnya. Semua lantai gedung yang dipilih disimulasikan sekaligus; tombol di atas denah mengganti lantai yang ditampilkan.
 
 Halaman ini memakai Streamlit, bukan FastAPI + WebSocket seperti yang tertulis di `docs/BRIEF.md` dan `implementation_plan.md`. Kerangka FastAPI dari Fase 0 (`python run.py`) masih ada, tetapi hanya menampilkan halaman sementara.
 
