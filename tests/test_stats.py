@@ -60,10 +60,10 @@ def test_targets_report_failure_as_well_as_success() -> None:
     rows = []
     for s in range(10):
         rows += [
-            row("B1", s, mean_time=100 + s, exposure_steps=100 + s),
+            row("B1", s, mean_time=100 + s, total_time=200 + s, exposure_steps=100 + s),
             row("B2", s, planning_cpu_seconds=10 + s),
             row("P1", s, planning_cpu_seconds=2 + s / 10),
-            row("P2", s, mean_time=95 + s, exposure_steps=50 + s),
+            row("P2", s, mean_time=95 + s, total_time=160 + s, exposure_steps=50 + s),
         ]
     met = {t["target"]: t["met"] for t in check_targets(rows)}
-    assert list(met.values()) == [False, True, True]
+    assert list(met.values()) == [False, True, True, True]

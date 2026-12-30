@@ -92,3 +92,11 @@ def test_close_exits_leaves_original_building_alone() -> None:
     building = make_building(["E.E"])
     close_exits(building, 1, seed=0)
     assert len(building.get_exits()) == 2 and len(build_neighbors(building)) == 3
+
+
+def test_one_failing_run_does_not_lose_the_other_results(tmp_path) -> None:
+    path = tmp_path / "runs.csv"
+    broken = RunSpec("F01", 10**6, 0, "B1")  # Penghuni lebih banyak daripada sel kosong.
+    with pytest.raises(ValueError, match="1000000"):
+        run_all([broken, *SPECS], path, workers=1)
+    assert len(read(path)) == len(SPECS)

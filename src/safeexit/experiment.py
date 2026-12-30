@@ -196,19 +196,26 @@ def run_all(specs: list[RunSpec], path: Path, workers: int) -> int:
     finished = _finished_runs(path)
     pending = [spec for spec in specs if tuple(map(str, astuple(spec))) not in finished]
     path.parent.mkdir(parents=True, exist_ok=True)
+    failures: list[str] = []
     is_new = not path.exists() or path.stat().st_size == 0
     with path.open("a", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, COLUMNS)
         if is_new:
             writer.writeheader()
         with ProcessPoolExecutor(workers) as pool:
-            for done, future in enumerate(
-                as_completed([pool.submit(run_spec, spec) for spec in pending]), start=1
-            ):
+            futures = {pool.submit(run_spec, spec): spec for spec in pending}
+            for done, future in enumerate(as_completed(futures), start=1):
+                # Satu run yang gagal tidak boleh membuang hasil run lain.
+                if error := future.exception():
+                    failures.append(f"{futures[future]}: {error!r}")
+                    print(f"GAGAL {failures[-1]}", flush=True)
+                    continue
                 writer.writerow(future.result())
                 file.flush()
                 if done % 50 == 0 or done == len(pending):
                     print(f"{done}/{len(pending)} run selesai", flush=True)
+    if failures:
+        raise ValueError(f"{len(failures)} run gagal:\n" + "\n".join(failures))
     return len(pending)
 
 
