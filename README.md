@@ -2,7 +2,7 @@
 
 Simulator evakuasi kebakaran dinamis berbasis AI untuk gedung kampus Universitas Ciputra (Main Building hingga UC Tower).
 
-**Status saat ini:** strategi B1, B2, B3, P1, dan P2 berjalan di Main Building (Lantai 4 ke 1) dan UC Tower (Lantai 14 ke 1), termasuk turun lewat tangga, lewat CLI. Halaman web Streamlit masih menampilkan satu lantai. Belum ada editor denah maupun grafik perbandingan strategi.
+**Status saat ini:** strategi B1, B2, B3, P1, dan P2 berjalan di Main Building (Lantai 4 ke 1) dan UC Tower (Lantai 14 ke 1), termasuk turun lewat tangga, lewat halaman web Streamlit dan CLI. Halaman web juga membandingkan kelima strategi. Belum ada editor denah.
 
 ## Prasyarat
 - Python 3.11+ (direkomendasikan menggunakan virtual environment `.venv`)
@@ -29,7 +29,7 @@ pytest
 streamlit run streamlit_app.py
 ```
 
-Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser.
+Browser terbuka di `http://localhost:8501`. Atur parameter di panel kiri, klik denah untuk menaruh titik api, lalu tekan **Jalankan simulasi**. Simulasi dihitung sampai selesai dulu, baru diputar di browser, sehingga animasi bisa dijeda dan digeser. Tab **Perbandingan strategi** menjalankan kelima strategi pada skenario yang sama; dengan 100 orang butuh sekitar setengah menit per run, dan B2 jauh lebih lambat di atas itu. Semua lantai gedung yang dipilih disimulasikan sekaligus; tombol di atas denah mengganti lantai yang ditampilkan.
 
 Halaman ini memakai Streamlit, bukan FastAPI + WebSocket seperti yang tertulis di `docs/BRIEF.md` dan `implementation_plan.md`. Kerangka FastAPI dari Fase 0 (`python run.py`) masih ada, tetapi hanya menampilkan halaman sementara.
 

@@ -5,6 +5,8 @@ const CELL_COLORS = {
   OPEN: "#ffffff", WALL: "#33474a", DOOR: "#e9c46a", STAIR: "#b9a6d3", EXIT: "#00754a",
 };
 const MARGIN = 1; // sel kosong di sekeliling gedung
+const MAX_SCREEN_SHARE = 0.62; // bagian tinggi layar untuk denah
+const MIN_CELL_PX = 7; // di ponsel denah digulir ke samping, tidak mengecil terus
 const players = new WeakMap(); // satu pemutar per komponen, bertahan saat Streamlit rerun
 
 export default function (component) {
@@ -24,14 +26,18 @@ export default function (component) {
 
 function createPlayer(root) {
   const find = (selector) => root.querySelector(selector);
+  const map = find(".map");
   const canvas = find("canvas");
-  const button = find("button");
+  const button = find(".controls button");
+  const floorBar = find(".floors");
   const slider = find("input");
   const speed = find("select");
   const smoothMotion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let data = null;
-  let view = null; // bagian grid yang berisi gedung
+  let floor = null; // lantai yang sedang ditampilkan
+  let view = null; // bagian grid lantai itu yang berisi gedung
+  let fireCell = ""; // titik api terakhir, untuk tahu kapan ia berpindah
   let time = 0; // indeks frame, boleh pecahan saat diputar
   let playing = false;
   let lastPaint = 0;
@@ -42,9 +48,13 @@ function createPlayer(root) {
 
   function update(newData) {
     const isNewRun = !data || newData.run_id !== data.run_id;
-    const isNewFloor = !data || newData.floor_id !== data.floor_id;
+    const isNewBuilding = !data || newData.building_id !== data.building_id;
     data = newData;
-    if (isNewFloor) view = findBuildingArea(data.cells);
+    if (isNewBuilding) buildFloorBar();
+    // Titik api baru dari panel kiri langsung diperlihatkan lantainya.
+    const newFireCell = data.fire_point.join();
+    if (isNewBuilding || newFireCell !== fireCell) showFloor(data.fire_point[0]);
+    fireCell = newFireCell;
     if (isNewRun) {
       time = 0;
       slider.max = lastIndex();
@@ -52,6 +62,24 @@ function createPlayer(root) {
     }
     button.disabled = slider.disabled = frames().length === 0;
     paint();
+  }
+
+  function buildFloorBar() {
+    floorBar.replaceChildren(...data.floors.map(({ floor_id }) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.dataset.floor = floor_id;
+      item.onclick = () => {
+        showFloor(floor_id);
+        paint();
+      };
+      return item;
+    }));
+  }
+
+  function showFloor(floorId) {
+    floor = data.floors.find(({ floor_id }) => floor_id === floorId);
+    view = findBuildingArea(floor.cells);
   }
 
   function setPlaying(value) {
@@ -73,14 +101,17 @@ function createPlayer(root) {
   }
 
   function paint() {
-    const width = canvas.clientWidth;
-    if (!width || !data) return;
-    const size = width / view.cols;
+    if (!map.clientWidth || !data) return;
+    // Lantai lebar mengikuti lebar halaman; lantai tinggi dibatasi agar tombol tetap terlihat.
+    const maxHeight = Math.max(420, window.innerHeight * MAX_SCREEN_SHARE);
+    const size = Math.max(Math.min(map.clientWidth / view.cols, maxHeight / view.rows), MIN_CELL_PX);
     const ratio = window.devicePixelRatio || 1;
+    const width = size * view.cols;
     const height = size * view.rows;
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
+      canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
     }
     const ctx = canvas.getContext("2d");
@@ -88,24 +119,32 @@ function createPlayer(root) {
     ctx.clearRect(view.col, view.row, view.cols, view.rows);
 
     // Mulai di sini 1 satuan gambar = 1 sel, dengan x = kolom dan y = baris.
-    drawCells(ctx, data.cells);
+    drawCells(ctx, floor.cells);
     const index = Math.floor(time);
     const frame = frames()[index];
     if (frame) {
-      fillCells(ctx, frame.smoke, "rgba(90, 99, 102, 0.45)");
-      drawRoutes(ctx, frame.routes);
-      fillCells(ctx, frame.fire, "#d6361f");
-      drawPeople(ctx, frame, smoothMotion ? frames()[index + 1] : null, time - index);
+      const now = frame.floors[floor.floor_id];
+      const next = smoothMotion ? frames()[index + 1]?.floors[floor.floor_id] : null;
+      fillCells(ctx, now.smoke, "rgba(90, 99, 102, 0.45)");
+      drawRoutes(ctx, now.routes);
+      fillCells(ctx, now.fire, "#d6361f");
+      drawPeople(ctx, now, next, time - index);
     }
-    drawRoomLabels(ctx, data.labels);
-    drawFireMarker(ctx, data.fire_point);
+    drawRoomLabels(ctx, floor.labels);
+    if (data.fire_point[0] === floor.floor_id) drawFireMarker(ctx, data.fire_point);
     showStatus(frame);
   }
 
   function showStatus(frame) {
     find(".clock").textContent = `Detik ${frame ? frame.tick : 0}`;
-    const inside = frame ? frame.people.filter(([, r, c]) => data.cells[r][c] !== "EXIT").length : 0;
-    find(".count").textContent = frame ? `${data.occupants - inside} dari ${data.occupants} orang sudah keluar` : "";
+    find(".count").textContent = frame ? `${data.occupants - frame.inside} dari ${data.occupants} orang sudah keluar` : "";
+    find(".stairs").textContent = frame?.on_stairs ? `${frame.on_stairs} orang di dalam tangga` : "";
+    for (const item of floorBar.children) {
+      const { name } = data.floors.find(({ floor_id }) => floor_id === item.dataset.floor);
+      const people = frame ? `: ${frame.floors[item.dataset.floor].people.length} orang` : "";
+      item.textContent = name + people;
+      item.setAttribute("aria-pressed", item.dataset.floor === floor.floor_id);
+    }
     slider.value = Math.floor(time);
   }
 
@@ -114,21 +153,21 @@ function createPlayer(root) {
     const size = box.width / view.cols;
     const row = Math.floor((event.clientY - box.top) / size) + view.row;
     const col = Math.floor((event.clientX - box.left) / size) + view.col;
-    const type = data.cells[row]?.[col];
+    const type = floor.cells[row]?.[col];
     return type && type !== "VOID" ? { row, col, type } : null;
   }
 
   canvas.onpointermove = (event) => {
     const cell = cellAt(event);
     if (!cell) return (find(".readout").textContent = "");
-    const room = data.rooms[data.room_id[cell.row][cell.col]] ?? "";
+    const room = floor.rooms[floor.room_id[cell.row][cell.col]] ?? "";
     const place = cell.type === "WALL" ? "Dinding" : `${room}. Klik untuk menaruh titik api`;
     find(".readout").textContent = `${place} (baris ${cell.row}, kolom ${cell.col})`;
   };
   canvas.onpointerleave = () => (find(".readout").textContent = "");
   canvas.onclick = (event) => {
     const cell = cellAt(event);
-    if (cell && cell.type !== "WALL") player.pickFire({ row: cell.row, col: cell.col });
+    if (cell && cell.type !== "WALL") player.pickFire({ floor_id: floor.floor_id, row: cell.row, col: cell.col });
   };
   button.onclick = () => {
     if (!playing && time >= lastIndex()) time = 0;
@@ -141,7 +180,7 @@ function createPlayer(root) {
   };
 
   const resizeObserver = new ResizeObserver(paint);
-  resizeObserver.observe(canvas);
+  resizeObserver.observe(map);
   document.fonts.ready.then(paint);
 
   const player = {
@@ -219,7 +258,7 @@ function drawRoomLabels(ctx, labels) {
   }
 }
 
-function drawFireMarker(ctx, [r, c]) {
+function drawFireMarker(ctx, [, r, c]) {
   ctx.strokeStyle = "#d6361f";
   ctx.lineWidth = 0.3;
   ctx.beginPath();

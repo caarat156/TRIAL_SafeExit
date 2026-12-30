@@ -1,6 +1,10 @@
 :host { display: block; }
-.map { position: relative; overflow-x: auto; background: #fff; border-radius: 6px; }
-canvas { display: block; width: 100%; min-width: 760px; cursor: crosshair; }
+.floors { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 10px; }
+.floors button { background: #fff; color: #17292b; border: 1px solid #a9b8b4; font-weight: 400;
+  font-variant-numeric: tabular-nums; }
+.floors button[aria-pressed=true] { background: #17292b; color: #fff; border-color: #17292b; }
+.map { position: relative; overflow-x: auto; background: #dbe4e1; border-radius: 6px; }
+canvas { display: block; margin: 0 auto; cursor: crosshair; }
 .status { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: baseline;
   padding: 0 0 10px; color: #17292b; font-variant-numeric: tabular-nums; }
 .clock { font-size: 34px; font-weight: 600; line-height: 1; }
