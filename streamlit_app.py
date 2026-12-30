@@ -35,7 +35,11 @@ STRATEGY_NAMES = {
 # Contoh awal: api di ujung barat koridor, menutup pintu barat.
 DEFAULT_FIRE = {"gl_lt01": (15, 3)}
 # Streamlit menyisakan ruang kosong besar di atas dan samping; denah butuh lebar itu.
-PAGE_CSS = "<style>.stMainBlockContainer { padding: 2.5rem 2.5rem 4rem; }</style>"
+# Tabel laporan yang lebar digeser di dalam kotaknya sendiri pada layar sempit.
+PAGE_CSS = """<style>
+.stMainBlockContainer { padding: 2.5rem 2.5rem 4rem; }
+[data-testid="stExpander"] [data-testid="stMarkdownContainer"] table { display: block; overflow-x: auto; }
+</style>"""
 
 SUMMARY_PATH = PROJECT_ROOT / "results" / "evaluation_summary.csv"
 WEB_DIR = PROJECT_ROOT / "web"
